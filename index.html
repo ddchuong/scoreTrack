@@ -146,7 +146,7 @@ main{position:relative;z-index:2}
 </nav>
 <div class="toast" id="toast"></div>
 <script>
-window.ST_BUILD='v202612301802';
+window.ST_BUILD='v202612301810';
 /* ═══════════════════ Store (localStorage, record-based for LWW sync) ═══════════════════
    Records: {id, kind:'meta'|'year'|'score', data, ts(ms, client), del?:true}
    year.data  = {name, schoolYear, order, cfg:{w:{tx,gk,ck,hk1,hk2}, txCols, round, extra:[{id,name,w}]}, subjects:[{id,name,ov:{tx,gk,ck,txCols}}]}
@@ -359,7 +359,7 @@ function viewCfg(y){
     <div class="kv"><span>Chế độ</span><button class="btn sm" onclick="toggleTheme();render()">${document.documentElement.dataset.theme==='light'?'☀️ Sáng':'🌙 Tối'}</button></div>
     ${hs?`<div class="kv"><span>Theme ngày lễ</span><select style="width:58%" onchange="htSet(this.value)">${hs.innerHTML.replace(' selected','').replace(`value="${hs.value}"`,`value="${hs.value}" selected`)}</select></div>`:''}
     ${hm&&hm.style.display!=='none'?`<div class="kv"><span>Nhạc nền theme</span><button class="btn sm" onclick="document.getElementById('htMusic').click();render()">${esc(hm.textContent)}</button></div>`:''}
-    <p class="hint" style="margin:6px 0 0">Nhạc phát sau lần chạm đầu tiên (quy định của trình duyệt). Tự động: Noel (10–26/12), Năm mới (27/12–5/1), Tết Nguyên Đán (3 tuần trước → mùng 4), 8/3, 30/4–1/5, 2/9, Trung thu, 20/11.</p></div>
+    <p class="hint" style="margin:6px 0 0">Tự động: Noel (10–26/12), Năm mới (27/12–5/1), Tết Nguyên Đán (3 tuần trước → mùng 4), 8/3, 30/4–1/5, 2/9, Trung thu, 20/11.</p></div>
 
   <h2>Học sinh</h2><div class="card">
     <div class="kv"><span>Tên hiển thị</span><span class="btns"><b>${esc(meta().student||'–')}</b> <button class="btn sm" onclick="editStudent()">Sửa</button></span></div>
@@ -455,7 +455,7 @@ const Sync=(function(){
   let client=null,session=null,status='off',err='',timer=null,running=false;
   function c(){if(client)return client;if(!window.supabase?.createClient)return null;
     client=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'st-auth',storage:window.localStorage}});
-    client.auth.onAuthStateChange((ev,s)=>{const was=!!session;session=s;if(ev==='PASSWORD_RECOVERY'){newPassword();return}if(s&&!was)run();paint();overlay()});return client}
+    client.auth.onAuthStateChange((ev,s)=>{session=s;if(ev==='PASSWORD_RECOVERY'){newPassword();return}paint()});return client}
   const SKIP='st-cloud-skip';
   const skipped=()=>localStorage.getItem(SKIP)==='1';
   const hasToken=()=>!!localStorage.getItem('st-auth');
@@ -494,8 +494,8 @@ const Sync=(function(){
             ov.querySelector('#aBack').onclick=()=>{mode='signin';draw()};ov.querySelector('#aSkip2').onclick=()=>{localStorage.setItem(SKIP,'1');ov.remove()};return}
           const{data,error}=await client.auth.signInWithPassword({email,password:pw});if(error)throw error;
           session=data.session||null;
-          if(!(await member())){await client.auth.signOut();session=null;btn.disabled=false;btn.textContent=o;
-            return setErr('Tài khoản này chưa được cấp quyền xem ScoreTrack.')}
+          if(!(await member())){const m=memberErr;await client.auth.signOut();session=null;group=null;btn.disabled=false;btn.textContent=o;
+            return setErr(m||'Tài khoản này chưa được cấp quyền xem ScoreTrack.')}
           localStorage.removeItem(SKIP);ov.remove();toast('Đã đăng nhập ✓');setTimeout(run,300);paint();
         }catch(e){const m=e?.message||String(e);setErr(!up&&/invalid.*credential|invalid login/i.test(m)?'Email hoặc mật khẩu sai.':'Lỗi: '+m);btn.disabled=false;btn.textContent=o}};
       btn.onclick=go;[E,P,P2].forEach(i=>i&&i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
@@ -527,11 +527,16 @@ const Sync=(function(){
   }
   /* Nhóm (scoretrack_members): chỉ thành viên mới đọc/ghi được điểm — RLS phía server */
   let group=localStorage.getItem('st-group')||null;
+  let memberErr='';
   async function member(){
+    memberErr='';
     try{const{data,error}=await client.from('scoretrack_members').select('group_id').eq('user_id',session.user.id).maybeSingle();
       if(error)throw error;group=data?.group_id||null;
-      if(group)localStorage.setItem('st-group',group);else localStorage.removeItem('st-group');return!!group}
-    catch(e){console.error(e);return!!group}}   // offline / lỗi mạng: dùng kết quả đã lưu
+      if(group)localStorage.setItem('st-group',group);else{localStorage.removeItem('st-group');memberErr='Tài khoản này chưa được cấp quyền xem ScoreTrack.'}
+      return!!group}
+    catch(e){console.error(e);const m=e?.message||String(e);
+      memberErr=/PGRST205|schema cache|does not exist/i.test(m+(e?.code||''))?'Supabase chưa có bảng ScoreTrack — cần chạy supabase/schema.sql.':'Lỗi kiểm tra quyền: '+m;
+      return!!group}}   // offline / lỗi mạng: dùng kết quả đã lưu
   function set(s,e=''){status=s;err=e;paint()}
   function paint(){paintDot();const el=document.getElementById('syncCard');if(el)el.innerHTML=cardHtml()}
   function paintDot(){const d=document.getElementById('syncDot');if(!d)return;d.className='dot '+(!session?'':status==='busy'?'busy':status==='err'?'err':'ok');d.title=!session?'Chưa đăng nhập':status==='err'?err:'Đã đồng bộ'}
@@ -539,7 +544,7 @@ const Sync=(function(){
   async function run(){
     if(!session||running||!navigator.onLine)return;running=true;set('busy');
     try{
-      if(!group&&!(await member())){set('err','Tài khoản chưa được cấp quyền');return}
+      if(!group&&!(await member())){set('err',memberErr||'Tài khoản chưa được cấp quyền');return}
       // push
       const ids=Object.keys(db.dirty);
       if(ids.length){const rows=ids.map(id=>db.rec[id]).filter(Boolean).map(r=>({group_id:group,id:r.id,kind:r.kind,data:r.data,client_ts:r.ts,deleted_at:r.del?new Date(r.ts).toISOString():null}));
@@ -582,8 +587,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 paintTheme();ensureSeed();autoSampleHK1();render();Sync.init();Ver.check();
 </script>
 <script>
-/* Nhạc nền theme: mặc định BẬT (người dùng tắt thì nhớ lựa chọn) */
-try{if(localStorage.getItem('st-holiday-theme-music')==null)localStorage.setItem('st-holiday-theme-music','on')}catch(e){}
+/* Nhạc nền theme: mặc định TẮT (bật trong Cài đặt → Giao diện thì nhớ lựa chọn) */
+try{if(localStorage.getItem('st-music-v2')==null){localStorage.setItem('st-holiday-theme-music','off');localStorage.setItem('st-music-v2','1')}}catch(e){}
 /* iPhone/Safari chỉ cho phát âm thanh khi AudioContext được mở ngay trong lần chạm của người dùng.
    holiday-themes.js tạo AudioContext sau một bước async → mở khoá sẵn 1 context ở lần chạm đầu và đưa cho nó dùng. */
 (function(){
