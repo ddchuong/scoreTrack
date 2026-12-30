@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ScoreTrack">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>ScoreTrack</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--card2:#1f2630;--line:#2a313c;--txt:#e6edf3;--mute:#8b949e;--acc:#58a6ff;--good:#3fb950;--mid:#d29922;--bad:#f85149;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(70px + env(safe-area-inset-bottom)) env(safe-area-inset-left);min-height:100vh}
+button{font:inherit;color:inherit}
+input,select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px 6px}
+header h1{font-size:20px;margin:0;flex:1}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
+.dot.ok{background:var(--good)}.dot.busy{background:var(--mid)}.dot.err{background:var(--bad)}
+main{padding:6px 16px 20px}
+.sum{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:10px;margin-bottom:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:center}
+.box .l{font-size:12px;color:var(--mute)}
+.box .v{font-size:26px;font-weight:700;margin-top:2px}
+.box.main{border-color:#3b4a5e;background:linear-gradient(160deg,#1c2a3d,#161b22)}
+.box.main .v{font-size:32px}
+.g{color:var(--good)}.m{color:var(--mid)}.b{color:var(--bad)}.n{color:var(--mute)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.lh,.row{display:grid;grid-template-columns:1fr 52px 52px 60px 14px;align-items:center;gap:6px;padding:12px 14px}
+.lh{font-size:12px;color:var(--mute);padding:8px 14px;border-bottom:1px solid var(--line)}
+.lh span:not(:first-child),.row .c{text-align:right}
+.row{border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row:active{background:var(--card2)}
+.row .nm{font-weight:600}
+.row .c{font-variant-numeric:tabular-nums}
+.row .cn{font-weight:700}
+.badge{display:inline-block;font-size:10px;font-weight:600;color:var(--mid);border:1px solid #6b5216;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.arrow{color:var(--mute);text-align:right}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:20px 4px 8px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.hint{font-size:12px;color:var(--mute)}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04111f;font-weight:600}
+.btn.dng{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:34px;height:34px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:18px;cursor:pointer}
+.step b{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+.formula{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#0b0f14;border:1px dashed var(--line);border-radius:10px;padding:10px;color:#c9d1d9;margin-top:10px;word-break:break-word}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(13,17,23,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;padding:9px 0 7px;font-size:11px;color:var(--mute);cursor:pointer}
+nav button i{display:block;font-style:normal;font-size:20px;line-height:24px}
+nav button.on{color:var(--acc)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;display:flex;align-items:flex-end;animation:fd .15s}
+.sheet{background:var(--card);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line);animation:up .2s ease-out}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h3{margin:0;font-size:18px;flex:1}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:12px 0}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--bg);color:var(--txt);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.cell label small{color:#6e7681}
+.cell input{text-align:center;font-size:18px;padding:10px 4px;font-variant-numeric:tabular-nums}
+.cell input.bad{border-color:var(--bad)}
+.live{display:flex;gap:10px;margin-top:14px}
+.live .box{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#30363d;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;white-space:nowrap}
+.toast.on{opacity:1}
+.banner{margin:8px 16px 0;background:#132a44;border:1px solid #1f6feb;border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:14px}
+.banner span{flex:1}
+.res{font-size:15px;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.res:last-child{border-bottom:0}
+.empty{color:var(--mute);text-align:center;padding:24px}
+@keyframes up{from{transform:translateY(40%)}to{transform:none}}
+@keyframes fd{from{opacity:0}to{opacity:1}}
+</style>
+<script async crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"></script>
+</head>
+<body>
+<div id="banner"></div>
+<header>
+  <h1>ScoreTrack</h1>
+  <span class="chip" id="yearChip" onclick="openYearPicker()">…</span>
+  <span class="dot" id="syncDot" title="Đồng bộ"></span>
+</header>
+<main id="app"></main>
+<nav id="nav">
+  <button data-t="home" class="on"><i>📊</i>Tổng quan</button>
+  <button data-t="goal"><i>🎯</i>Mục tiêu</button>
+  <button data-t="cfg"><i>⚙️</i>Cài đặt</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+window.ST_BUILD='dev';
+/* ═══════════════════ Store (localStorage, record-based for LWW sync) ═══════════════════
+   Records: {id, kind:'meta'|'year'|'score', data, ts(ms, client), del?:true}
+   year.data  = {name, schoolYear, order, cfg:{w:{tx,gk,ck,hk1,hk2}, txCols, round, extra:[{id,name,w}]}, subjects:[{id,name,ov:{tx,gk,ck,txCols}}]}
+   score.id   = s|<yearId>|<subjId>|<hk>   data = {tx:[...], gk, ck, ex:{colId:val}}
+*/
+const LS='st-db-v1';
+const TT22={w:{tx:1,gk:2,ck:3,hk1:1,hk2:2},txCols:4,round:2,extra:[]};
+const DEF_SUBJ=['Ngữ văn','Toán','GDCD','Công nghệ','Ngoại ngữ','Tin học','Sử Địa','KHTN'];
+let db=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&d.rec)return d}catch{}return{rec:{},dirty:{},lastPull:null}}
+function persist(){localStorage.setItem(LS,JSON.stringify(db))}
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function get(id){const r=db.rec[id];return r&&!r.del?r.data:null}
+function put(id,kind,data){db.rec[id]={id,kind,data,ts:Date.now()};db.dirty[id]=1;persist();Sync.schedule()}
+function del(id){const r=db.rec[id];if(!r)return;db.rec[id]={...r,del:true,ts:Date.now()};db.dirty[id]=1;persist();Sync.schedule()}
+function years(){return Object.values(db.rec).filter(r=>r.kind==='year'&&!r.del).map(r=>({id:r.id,...r.data})).sort((a,b)=>(a.order||0)-(b.order||0))}
+function meta(){return get('meta')||{}}
+function activeYear(){const ys=years();const m=meta();return ys.find(y=>y.id===m.active)||ys[ys.length-1]}
+function saveYear(y){const{id,...d}=y;put(id,'year',d)}
+function sid(y,s,hk){return`s|${y}|${s}|${hk}`}
+function score(y,s,hk){return get(sid(y,s,hk))||{tx:[],gk:null,ck:null,ex:{}}}
+
+function ensureSeed(){
+  if(years().length)return;
+  const y={id:'y_'+uid(),name:'Lớp 7',schoolYear:'2026–2027',order:7,cfg:clone(TT22),subjects:DEF_SUBJ.map(n=>({id:'m_'+uid(),name:n,ov:{}}))};
+  saveYear(y);put('meta','meta',{active:y.id});
+}
+
+/* ═══════════════════ Tính điểm ═══════════════════
+   Ô trống KHÔNG tính: TB = Σ(điểm × hệ số) / Σ(hệ số của các ô CÓ điểm) */
+const isNum=v=>typeof v==='number'&&isFinite(v);
+function rnd(x,d){if(x==null)return null;const p=Math.pow(10,d);return Math.round(x*p+1e-9)/p}
+function eff(y,s){const c=y.cfg,o=s.ov||{};const pick=(k)=>isNum(o[k])?o[k]:c.w[k];return{tx:pick('tx'),gk:pick('gk'),ck:pick('ck'),txCols:isNum(o.txCols)?o.txCols:c.txCols}}
+function parts(y,s,hk){
+  const e=eff(y,s),sc=score(y.id,s.id,hk),out=[];
+  for(let i=0;i<e.txCols;i++)out.push({k:'tx'+i,label:'TX'+(i+1),w:e.tx,v:sc.tx[i]});
+  out.push({k:'gk',label:'GK',w:e.gk,v:sc.gk});
+  out.push({k:'ck',label:'CK',w:e.ck,v:sc.ck});
+  (y.cfg.extra||[]).forEach(x=>out.push({k:'ex:'+x.id,label:x.name,w:x.w,v:(sc.ex||{})[x.id]}));
+  return out;
+}
+function avgParts(ps){let S=0,W=0;ps.forEach(p=>{if(isNum(p.v)&&p.w>0){S+=p.v*p.w;W+=p.w}});return W?S/W:null}
+function subjHK(y,s,hk){return rnd(avgParts(parts(y,s,hk)),y.cfg.round)}
+function wavg(pairs){let S=0,W=0;pairs.forEach(([v,w])=>{if(isNum(v)&&w>0){S+=v*w;W+=w}});return W?S/W:null}
+function subjYear(y,s){return rnd(wavg([[subjHK(y,s,1),y.cfg.w.hk1],[subjHK(y,s,2),y.cfg.w.hk2]]),y.cfg.round)}
+function allHK(y,hk){const v=y.subjects.map(s=>subjHK(y,s,hk)).filter(isNum);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function allYear(y){return wavg([[allHK(y,1),y.cfg.w.hk1],[allHK(y,2),y.cfg.w.hk2]])}
+function missing(y,s,hk){const sc=score(y.id,s.id,hk);const any=sc.tx.some(isNum)||isNum(sc.gk)||isNum(sc.ck);if(!any)return[];const m=[];if(!isNum(sc.gk))m.push('GK');if(!isNum(sc.ck))m.push('CK');return m}
+function fa(v,d){return v==null?'–':(+v).toFixed(d)}
+function fmtv(v,d){if(v==null)return'–';let s=(+v).toFixed(d);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s}
+const cls=v=>v==null?'n':v>=8?'g':v>=6.5?'m':'b';
+
+/* ═══════════════════ UI ═══════════════════ */
+let tab='home';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+
+function render(){
+  ensureSeed();
+  const y=activeYear();
+  $('#yearChip').textContent=`${y.name} · ${y.schoolYear||''} ▾`;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  $('#app').innerHTML=tab==='home'?viewHome(y):tab==='goal'?viewGoal(y):viewCfg(y);
+  if(tab==='goal')bindGoal(y);
+  Sync.paintDot();
+}
+
+function viewHome(y){
+  const h1=allHK(y,1),h2=allHK(y,2),cn=allYear(y);
+  const rows=y.subjects.map(s=>{
+    const a=subjHK(y,s,1),b=subjHK(y,s,2),c=subjYear(y,s);
+    const miss=[...missing(y,s,1).map(x=>x+'1'),...missing(y,s,2).map(x=>x+'2')];
+    return`<div class="row" onclick="openEditor('${s.id}')">
+      <span class="nm">${esc(s.name)}${miss.length?`<span class="badge">thiếu ${miss.join(', ')}</span>`:''}</span>
+      <span class="c ${cls(a)}">${fa(a,y.cfg.round)}</span><span class="c ${cls(b)}">${fa(b,y.cfg.round)}</span>
+      <span class="c cn ${cls(c)}">${fa(c,y.cfg.round)}</span><span class="arrow">›</span></div>`}).join('');
+  return`<div class="sum">
+    <div class="box"><div class="l">TB HK1</div><div class="v ${cls(h1)}">${fa(rnd(h1,y.cfg.round),y.cfg.round)}</div></div>
+    <div class="box"><div class="l">TB HK2</div><div class="v ${cls(h2)}">${fa(rnd(h2,y.cfg.round),y.cfg.round)}</div></div>
+    <div class="box main"><div class="l">TB cả năm</div><div class="v ${cls(cn)}">${fa(rnd(cn,y.cfg.round),y.cfg.round)}</div></div></div>
+    <div class="list"><div class="lh"><span>Môn học</span><span>HK1</span><span>HK2</span><span>Cả năm</span><span></span></div>
+    ${rows||'<div class="empty">Chưa có môn</div>'}
+    <div class="row" onclick="editSubj()" style="grid-template-columns:1fr;color:var(--acc);font-weight:600">＋ Thêm môn học</div></div>
+    <p class="hint" style="margin:10px 4px">Chạm vào môn để nhập điểm. Ô trống không tính vào TB. Cả năm = (HK1×${y.cfg.w.hk1} + HK2×${y.cfg.w.hk2}) / ${y.cfg.w.hk1+y.cfg.w.hk2}.</p>`;
+}
+
+/* ---------- Bottom sheet ---------- */
+function openSheet(html,onClose){
+  closeSheet();const bg=document.createElement('div');bg.className='sheet-bg';bg.id='sheet';
+  bg.innerHTML=`<div class="sheet"><div class="grab"></div>${html}</div>`;
+  bg.onclick=e=>{if(e.target===bg)closeSheet()};bg._close=onClose;document.body.appendChild(bg);
+}
+function closeSheet(){const s=$('#sheet');if(s){s._close&&s._close();s.remove()}}
+
+let edHK=1;
+function openEditor(sId,hk){
+  const y=activeYear(),s=y.subjects.find(x=>x.id===sId);if(!s)return;
+  if(hk)edHK=hk;
+  const ps=parts(y,s,edHK);
+  openSheet(`<div style="display:flex;align-items:center"><h3>${esc(s.name)}</h3><button class="btn sm" onclick="closeSheet()">Xong</button></div>
+    <div class="seg"><button class="${edHK===1?'on':''}" onclick="openEditor('${sId}',1)">Học kỳ 1</button><button class="${edHK===2?'on':''}" onclick="openEditor('${sId}',2)">Học kỳ 2</button></div>
+    <div class="grid">${ps.map(p=>`<div class="cell"><label>${esc(p.label)} <small>×${fmtv(p.w,2)}</small></label>
+      <input inputmode="decimal" enterkeyhint="next" data-k="${p.k}" value="${isNum(p.v)?p.v:''}" placeholder="–"></div>`).join('')}</div>
+    <div class="live" id="live"></div>
+    <p class="hint">Nhập 0–10, dùng dấu chấm hoặc phẩy. Để trống = chưa có điểm (không tính).</p>`,()=>render());
+  const inputs=[...document.querySelectorAll('#sheet input[data-k]')];
+  inputs.forEach((inp,i)=>{
+    inp.oninput=()=>commitCell(y,s,inp);
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(inputs[i+1]||inp).focus();if(!inputs[i+1])inp.blur()}};
+    inp.onfocus=()=>inp.select();
+  });
+  paintLive(y,s);
+}
+function parseScore(t){t=String(t).trim().replace(',','.');if(t==='')return{ok:true,v:null};const v=Number(t);if(!isFinite(v)||v<0||v>10)return{ok:false};return{ok:true,v:Math.round(v*100)/100}}
+function commitCell(y,s,inp){
+  const p=parseScore(inp.value);inp.classList.toggle('bad',!p.ok);if(!p.ok)return;
+  const id=sid(y.id,s.id,edHK),sc=clone(score(y.id,s.id,edHK)),k=inp.dataset.k;
+  if(k.startsWith('tx')){const i=+k.slice(2);while(sc.tx.length<=i)sc.tx.push(null);sc.tx[i]=p.v;while(sc.tx.length&&sc.tx[sc.tx.length-1]==null)sc.tx.pop()}
+  else if(k.startsWith('ex:')){sc.ex=sc.ex||{};if(p.v==null)delete sc.ex[k.slice(3)];else sc.ex[k.slice(3)]=p.v}
+  else sc[k]=p.v;
+  put(id,'score',sc);paintLive(y,s);
+}
+function paintLive(y,s){
+  const a=subjHK(y,s,edHK),c=subjYear(y,s);
+  $('#live').innerHTML=`<div class="box"><div class="l">TB môn HK${edHK}</div><div class="v ${cls(a)}">${fa(a,y.cfg.round)}</div></div>
+    <div class="box main"><div class="l">TB môn cả năm</div><div class="v ${cls(c)}">${fa(c,y.cfg.round)}</div></div>`;
+}
+
+/* ---------- Năm học ---------- */
+function openYearPicker(){
+  const ys=years(),a=activeYear();
+  openSheet(`<div style="display:flex;align-items:center"><h3>Năm học</h3><button class="btn sm" onclick="closeSheet()">Đóng</button></div>
+    <div style="margin-top:12px">${ys.map(y=>`<div class="kv" onclick="setYear('${y.id}')" style="cursor:pointer"><span><b>${esc(y.name)}</b> <span class="hint">${esc(y.schoolYear||'')}</span></span><span>${y.id===a.id?'✓':fa(rnd(allYear(y),y.cfg.round),y.cfg.round)}</span></div>`).join('')}</div>
+    <div class="btns" style="margin-top:12px"><button class="btn pri" onclick="newYear()">＋ Năm học mới</button></div>
+    <p class="hint">Năm mới sẽ copy cấu hình hệ số và danh sách môn từ năm đang chọn. Điểm các năm cũ giữ nguyên.</p>`);
+}
+function setYear(id){put('meta','meta',{...meta(),active:id});closeSheet();render()}
+function newYear(){
+  const a=activeYear();
+  const m=/(\d+)/.exec(a.name);const nextName=m?a.name.replace(m[1],+m[1]+1):a.name+' (mới)';
+  const sy=/(\d{4})\D+(\d{4})/.exec(a.schoolYear||'');const nextSY=sy?`${+sy[1]+1}–${+sy[2]+1}`:'';
+  const name=prompt('Tên năm học mới',nextName);if(!name)return;
+  const schoolYear=prompt('Niên khoá',nextSY)??'';
+  const y={id:'y_'+uid(),name,schoolYear,order:Math.max(...years().map(x=>x.order||0))+1,cfg:clone(a.cfg),subjects:a.subjects.map(s=>({...clone(s),id:'m_'+uid()}))};
+  saveYear(y);setYear(y.id);toast('Đã tạo '+name);
+}
+
+/* ---------- Mục tiêu ---------- */
+let goal={s:null,hk:2,t:9};
+function viewGoal(y){
+  if(!goal.s||!y.subjects.find(s=>s.id===goal.s))goal.s=y.subjects[0]?.id;
+  return`<div class="card">
+    <div class="kv"><span>Môn</span><select id="gS" style="width:60%">${y.subjects.map(s=>`<option value="${s.id}" ${s.id===goal.s?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="kv"><span>Học kỳ</span><select id="gH" style="width:60%"><option value="1" ${goal.hk==1?'selected':''}>Học kỳ 1</option><option value="2" ${goal.hk==2?'selected':''}>Học kỳ 2</option></select></div>
+    <div class="kv"><span>Mục tiêu TB</span><input id="gT" inputmode="decimal" value="${goal.t}" style="width:60%;text-align:center"></div></div>
+    <h2>Kết quả</h2><div class="card" id="gRes"></div>
+    <p class="hint" style="margin:0 4px">Tính điểm tối thiểu cần đạt ở từng ô còn trống, giả sử các ô trống khác vẫn để trống.</p>`;
+}
+function bindGoal(y){
+  const go=()=>{goal.s=$('#gS').value;goal.hk=+$('#gH').value;const t=parseScore($('#gT').value);if(t.ok&&t.v!=null)goal.t=t.v;$('#gRes').innerHTML=goalRes(y)};
+  ['#gS','#gH'].forEach(q=>$(q).onchange=go);$('#gT').oninput=go;go();
+}
+function need(S,W,w,T){if(w<=0)return null;return(T*(W+w)-S)/w}
+function needTxt(x){if(x==null)return'<span class="n">–</span>';if(x<=0)return'<span class="g">Đã chắc đạt</span>';if(x>10)return`<span class="b">Không thể (cần ${fmtv(rnd(x,2),2)})</span>`;return`<b class="${cls(x)}">≥ ${fmtv(Math.ceil(x*100-1e-9)/100,2)}</b>`}
+function goalRes(y){
+  const s=y.subjects.find(x=>x.id===goal.s);if(!s)return'<div class="empty">Chưa có môn</div>';
+  const T=goal.t,round=y.cfg.round,half=0.5/Math.pow(10,round),Tr=T-half; // đạt sau khi làm tròn
+  const ps=parts(y,s,goal.hk);let S=0,W=0;ps.forEach(p=>{if(isNum(p.v)&&p.w>0){S+=p.v*p.w;W+=p.w}});
+  const blanks=ps.filter(p=>!isNum(p.v)&&p.w>0);
+  const cur=subjHK(y,s,goal.hk);
+  let h=`<div class="res"><span>TB môn HK${goal.hk} hiện tại</span><b class="${cls(cur)}">${fa(cur,round)}</b></div>`;
+  h+=blanks.length?blanks.map(p=>`<div class="res"><span>Để TB HK${goal.hk} ≥ ${fmtv(T,2)} → ${esc(p.label)} cần</span>${needTxt(need(S,W,p.w,Tr))}</div>`).join(''):'<div class="res"><span class="hint">Học kỳ này đã đủ điểm.</span></div>';
+  if(goal.hk===2){
+    const h1=subjHK(y,s,1),w1=y.cfg.w.hk1,w2=y.cfg.w.hk2;
+    if(isNum(h1)){const nh2=(Tr*(w1+w2)-h1*w1)/w2;h+=`<div class="res"><span>Để TB môn cả năm ≥ ${fmtv(T,2)} → TB HK2 cần</span>${needTxt(nh2)}</div>`;
+      blanks.forEach(p=>{h+=`<div class="res"><span>… tức là ${esc(p.label)} cần</span>${needTxt(need(S,W,p.w,nh2-half))}</div>`})}
+  }
+  return h;
+}
+
+/* ---------- Cài đặt ---------- */
+let cfgWarned={};
+function viewCfg(y){
+  const c=y.cfg;
+  const st=(k,label,path,min=0,step=0.5)=>`<div class="kv"><span>${label}</span><div class="step"><button onclick="bump('${path}',-${step},${min})">−</button><b>${fmtv(getPath(c,path),2)}</b><button onclick="bump('${path}',${step},${min})">+</button></div></div>`;
+  const den=`nTX×${fmtv(c.w.tx,2)}`;
+  return`<h2>Hệ số — ${esc(y.name)}</h2><div class="card">
+    ${st('tx','Thường xuyên (TX)','w.tx')}${st('gk','Giữa kỳ (GK)','w.gk')}${st('ck','Cuối kỳ (CK)','w.ck')}
+    ${st('hk1','Học kỳ 1 (khi tính cả năm)','w.hk1')}${st('hk2','Học kỳ 2 (khi tính cả năm)','w.hk2')}
+    ${st('cols','Số cột TX','txCols',1,1)}${st('rd','Làm tròn TB môn (chữ số)','round',0,1)}
+    <div class="formula">TB môn HK = (ΣTX×${fmtv(c.w.tx,2)} + GK×${fmtv(c.w.gk,2)} + CK×${fmtv(c.w.ck,2)}${(c.extra||[]).map(x=>` + ${esc(x.name)}×${fmtv(x.w,2)}`).join('')}) / (tổng hệ số các ô có điểm)<br>TB cả năm = (HK1×${fmtv(c.w.hk1,2)} + HK2×${fmtv(c.w.hk2,2)}) / ${fmtv(c.w.hk1+c.w.hk2,2)}</div>
+    <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="resetTT22()">Khôi phục mặc định (TT22)</button></div></div>
+
+  <h2>Cột điểm thêm</h2><div class="card">
+    ${(c.extra||[]).map(x=>`<div class="kv"><span>${esc(x.name)} <span class="hint">×${fmtv(x.w,2)}</span></span><span class="btns"><button class="btn sm" onclick="editExtra('${x.id}')">Sửa</button><button class="btn sm dng" onclick="delExtra('${x.id}')">Xoá</button></span></div>`).join('')||'<div class="hint">Chưa có. Vd: "Kiểm tra 15 phút" hệ số 1.</div>'}
+    <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="editExtra()">＋ Thêm cột</button></div></div>
+
+  <h2>Môn học</h2><div class="card">
+    ${y.subjects.map((s,i)=>{const o=s.ov||{};const ovs=['tx','gk','ck','txCols'].filter(k=>isNum(o[k])).map(k=>({tx:'TX',gk:'GK',ck:'CK',txCols:'cột TX'}[k])+'='+o[k]);
+      return`<div class="kv"><span>${esc(s.name)}${ovs.length?`<br><span class="hint">riêng: ${ovs.join(', ')}</span>`:''}</span><span class="btns">
+      <button class="btn sm" onclick="moveSubj(${i},-1)" ${i===0?'disabled':''}>↑</button><button class="btn sm" onclick="editSubj('${s.id}')">Sửa</button></span></div>`}).join('')}
+    <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="editSubj()">＋ Thêm môn</button></div></div>
+
+  <h2>Năm học</h2><div class="card">
+    <div class="kv"><span>Tên</span><span class="btns"><b>${esc(y.name)}</b> <button class="btn sm" onclick="renameYear()">Sửa</button></span></div>
+    <div class="kv"><span>Niên khoá</span><b>${esc(y.schoolYear||'–')}</b></div>
+    <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="openYearPicker()">Chọn / tạo năm học</button><button class="btn sm dng" onclick="deleteYear()">Xoá năm này</button></div></div>
+
+  <h2>Đồng bộ</h2><div class="card" id="syncCard">${Sync.cardHtml()}</div>
+
+  <h2>Dữ liệu</h2><div class="card"><div class="btns">
+    <button class="btn sm" onclick="exportJson()">Xuất JSON</button>
+    <button class="btn sm" onclick="importJson()">Nhập JSON</button>
+    <button class="btn sm" onclick="loadSample()">Nạp điểm mẫu (bảng Excel)</button>
+    <button class="btn sm" onclick="Ver.check(true)">Kiểm tra bản mới</button></div>
+    <p class="hint">Bản: ${esc(window.ST_BUILD)}</p></div>`;
+}
+function getPath(o,p){return p.split('.').reduce((a,k)=>a&&a[k],o)}
+function setPath(o,p,v){const ks=p.split('.');const last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v}
+function yearHasScores(y){return Object.values(db.rec).some(r=>r.kind==='score'&&!r.del&&r.id.startsWith('s|'+y.id+'|'))}
+function confirmCfg(y){if(cfgWarned[y.id]||!yearHasScores(y))return true;if(confirm(`Đổi cấu hình cho ${y.name}? TB của năm này sẽ được tính lại. Các năm khác không bị ảnh hưởng.`)){cfgWarned[y.id]=1;return true}return false}
+function bump(path,d,min){const y=activeYear();if(!confirmCfg(y))return;let v=Math.round(((getPath(y.cfg,path)||0)+d)*100)/100;if(v<min)v=min;if(path==='round'&&v>2)v=2;if(path==='txCols'&&v>8)v=8;setPath(y.cfg,path,v);saveYear(y);render()}
+function resetTT22(){const y=activeYear();if(!confirmCfg(y))return;y.cfg={...clone(TT22),extra:y.cfg.extra||[]};saveYear(y);render();toast('Đã về mặc định TT22')}
+function askNum(msg,def){const t=prompt(msg,def??'');if(t==null)return undefined;if(t.trim()==='')return null;const v=Number(t.replace(',','.'));return isFinite(v)&&v>=0?v:undefined}
+function editExtra(id){const y=activeYear();if(!confirmCfg(y))return;y.cfg.extra=y.cfg.extra||[];const x=y.cfg.extra.find(e=>e.id===id)||{id:'x_'+uid(),name:'',w:1};
+  const name=prompt('Tên cột',x.name);if(!name)return;const w=askNum('Hệ số',x.w);if(w==null)return;x.name=name;x.w=w;if(!id)y.cfg.extra.push(x);saveYear(y);render()}
+function delExtra(id){const y=activeYear();if(!confirm('Xoá cột này? Điểm đã nhập ở cột này sẽ không còn được tính.'))return;y.cfg.extra=y.cfg.extra.filter(e=>e.id!==id);saveYear(y);render()}
+function editSubj(id){
+  const y=activeYear(),s=y.subjects.find(x=>x.id===id);const o=s?.ov||{};const e=eff(y,{ov:{}});
+  openSheet(`<div style="display:flex;align-items:center"><h3>${s?'Sửa môn':'Thêm môn'}</h3><button class="btn sm" onclick="closeSheet()">Huỷ</button></div>
+    <div style="margin-top:12px"><label class="hint">Tên môn</label><input id="sN" value="${esc(s?.name||'')}"></div>
+    <h2>Hệ số riêng (để trống = theo năm học)</h2>
+    <div class="grid">${[['tx','TX',e.tx],['gk','GK',e.gk],['ck','CK',e.ck],['txCols','Số cột TX',e.txCols]].map(([k,l,d])=>`<div class="cell"><label>${l}</label><input inputmode="decimal" id="o_${k}" value="${isNum(o[k])?o[k]:''}" placeholder="${d}"></div>`).join('')}</div>
+    <div class="btns" style="margin-top:14px"><button class="btn pri" onclick="saveSubj('${id||''}')">Lưu</button>${s?`<button class="btn dng" onclick="removeSubj('${id}')">Xoá môn</button>`:''}</div>`);
+}
+function saveSubj(id){
+  const y=activeYear();const name=$('#sN').value.trim();if(!name)return toast('Nhập tên môn');
+  const ov={};for(const k of['tx','gk','ck','txCols']){const t=$('#o_'+k).value.trim().replace(',','.');if(t!==''){const v=Number(t);if(!isFinite(v)||v<0)return toast('Hệ số không hợp lệ');ov[k]=k==='txCols'?Math.max(1,Math.min(8,Math.round(v))):v}}
+  let s=y.subjects.find(x=>x.id===id);
+  if(s){if(JSON.stringify(s.ov||{})!==JSON.stringify(ov)&&!confirmCfg(y))return;s.name=name;s.ov=ov}else{if(y.subjects.some(x=>x.name.toLowerCase()===name.toLowerCase()))return toast('Môn này đã có');y.subjects.push({id:'m_'+uid(),name,ov});toast('Đã thêm '+name+' vào '+y.name)}
+  saveYear(y);closeSheet();render();
+}
+function removeSubj(id){const y=activeYear();if(!confirm('Xoá môn này khỏi năm học? Điểm của môn sẽ bị xoá.'))return;y.subjects=y.subjects.filter(s=>s.id!==id);[1,2].forEach(h=>del(sid(y.id,id,h)));saveYear(y);closeSheet();render()}
+function moveSubj(i,d){const y=activeYear();const j=i+d;if(j<0||j>=y.subjects.length)return;[y.subjects[i],y.subjects[j]]=[y.subjects[j],y.subjects[i]];saveYear(y);render()}
+function renameYear(){const y=activeYear();const n=prompt('Tên năm học',y.name);if(!n)return;const sy=prompt('Niên khoá',y.schoolYear||'');y.name=n;if(sy!=null)y.schoolYear=sy;saveYear(y);render()}
+function deleteYear(){const ys=years();if(ys.length<2)return toast('Cần giữ ít nhất 1 năm học');const y=activeYear();if(!confirm(`Xoá ${y.name} và toàn bộ điểm của năm này?`))return;
+  Object.values(db.rec).filter(r=>r.kind==='score'&&r.id.startsWith('s|'+y.id+'|')).forEach(r=>del(r.id));del(y.id);put('meta','meta',{...meta(),active:years()[0].id});render()}
+
+function exportJson(){const data={app:'ScoreTrack',v:1,at:new Date().toISOString(),rec:Object.values(db.rec).filter(r=>!r.del)};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`scoretrack-${new Date().toISOString().slice(0,10)}.json`;a.click()}
+function importJson(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(d.app!=='ScoreTrack')throw 0;
+  if(!confirm(`Nhập ${d.rec.length} bản ghi? Dữ liệu trùng sẽ bị ghi đè.`))return;d.rec.forEach(r=>put(r.id,r.kind,r.data));render();toast('Đã nhập')}catch{toast('File không hợp lệ')}};i.click()}
+// Điểm từ ảnh bảng Excel (sample1.jpg) — [TX..], GK, CK
+const SAMPLE={
+ 'Ngữ văn':  [[[10,10,9,10],9.8,9.3],[[10,10,10,10],9.8,9]],
+ 'Toán':     [[[10,10,10],null,9.5],[[10,9.5,10,9.5],9.5,10]],
+ 'GDCD':     [[[10,9],9.8,9.8],[[10,10],9.8,9.5]],
+ 'Công nghệ':[[[10,10],9.7,9],[[10,10],10,9.5]],
+ 'Ngoại ngữ':[[[10,10],8.5,10],[[10,10,10,10],8.4,10]],
+ 'Tin học':  [[[10,10],8.3,9.5],[[10,10],10,9.3]],
+ 'Sử Địa':   [[[10,10,10],null,8],[[10,10,9,10],9.3,9.3]],
+ 'KHTN':     [[[7.5,10,8.8],10,9.5],[[10,10,10,10],9,8.3]]};
+function loadSample(){const y=activeYear();if(!confirm(`Nạp điểm mẫu từ bảng Excel vào ${y.name}? Điểm hiện có của các môn trùng tên sẽ bị ghi đè.`))return;
+  let n=0;y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;d.forEach(([tx,gk,ck],i)=>put(sid(y.id,s.id,i+1),'score',{tx,gk,ck,ex:{}}))});render();toast(`Đã nạp ${n} môn`)}
+
+/* ═══════════════════ Sync (Supabase — dùng chung project với CardTrack) ═══════════════════
+   Bảng public.anna_scores (user_id,id) PK, data jsonb, client_ts bigint, updated_at (server), deleted_at.
+   Push: upsert các bản ghi dirty. Pull: updated_at > lastPull; nhận nếu client_ts mới hơn bản local. */
+const Sync=(function(){
+  const SUPA_URL="https://ogoauykxmccacnxzcbdz.supabase.co";
+  const SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9nb2F1eWt4bWNjYWNueHpjYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5Mjk2MDEsImV4cCI6MjEwNDUwNTYwMX0.GSlt6iaO7nQ_6TZUOvF-4o8oxReHLnNumAJqvvhKIvM";
+  const T='anna_scores';
+  let client=null,session=null,status='off',err='',timer=null,running=false;
+  function c(){if(client)return client;if(!window.supabase?.createClient)return null;
+    client=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'st-auth',storage:window.localStorage}});
+    client.auth.onAuthStateChange((_e,s)=>{const was=!!session;session=s;if(s&&!was)run();paint()});return client}
+  async function init(){for(let i=0;i<50&&!c();i++)await new Promise(r=>setTimeout(r,200));if(!client){status='off';paint();return}
+    const{data}=await client.auth.getSession();session=data.session;if(session)run();paint()}
+  function set(s,e=''){status=s;err=e;paint()}
+  function paint(){paintDot();const el=document.getElementById('syncCard');if(el)el.innerHTML=cardHtml()}
+  function paintDot(){const d=document.getElementById('syncDot');if(!d)return;d.className='dot '+(!session?'':status==='busy'?'busy':status==='err'?'err':'ok');d.title=!session?'Chưa đăng nhập':status==='err'?err:'Đã đồng bộ'}
+  function schedule(){if(!session)return;clearTimeout(timer);timer=setTimeout(run,1500)}
+  async function run(){
+    if(!session||running||!navigator.onLine)return;running=true;set('busy');
+    try{
+      // push
+      const ids=Object.keys(db.dirty);
+      if(ids.length){const rows=ids.map(id=>db.rec[id]).filter(Boolean).map(r=>({user_id:session.user.id,id:r.id,kind:r.kind,data:r.data,client_ts:r.ts,deleted_at:r.del?new Date(r.ts).toISOString():null}));
+        for(let i=0;i<rows.length;i+=200){const{error}=await client.from(T).upsert(rows.slice(i,i+200),{onConflict:'user_id,id'});if(error)throw error}
+        ids.forEach(id=>{if(db.rec[id]&&rows.find(r=>r.id===id&&r.client_ts===db.rec[id].ts))delete db.dirty[id]});persist()}
+      // pull
+      let q=client.from(T).select('id,kind,data,client_ts,updated_at,deleted_at').order('updated_at',{ascending:true}).limit(1000);
+      if(db.lastPull)q=q.gt('updated_at',db.lastPull);
+      const{data,error}=await q;if(error)throw error;
+      let changed=false;
+      (data||[]).forEach(r=>{const l=db.rec[r.id];if(!l||(r.client_ts>l.ts&&!db.dirty[r.id])){db.rec[r.id]={id:r.id,kind:r.kind,data:r.data,ts:+r.client_ts,...(r.deleted_at?{del:true}:{})};changed=true}
+        db.lastPull=r.updated_at});
+      persist();set('ok');if(changed&&!document.getElementById('sheet'))render();
+      if((data||[]).length===1000)setTimeout(run,100);
+    }catch(e){console.error(e);set('err',e.message||String(e))}finally{running=false}
+  }
+  async function login(){const email=$('#sE').value.trim(),pw=$('#sP').value;if(!email||!pw)return toast('Nhập email + mật khẩu');
+    if(!c())return toast('Chưa tải được thư viện, thử lại khi có mạng');const{error}=await client.auth.signInWithPassword({email,password:pw});if(error)return toast(error.message);toast('Đã đăng nhập')}
+  async function logout(){if(!confirm('Đăng xuất? Dữ liệu vẫn giữ trên máy này.'))return;await client.auth.signOut();session=null;paint()}
+  function cardHtml(){if(!session)return`<p class="hint" style="margin-top:0">Đăng nhập bằng tài khoản CardTrack để đồng bộ điểm giữa iPhone và máy tính. Không đăng nhập vẫn dùng offline bình thường.</p>
+      <input id="sE" type="email" autocomplete="username" placeholder="Email" style="margin-bottom:8px"><input id="sP" type="password" autocomplete="current-password" placeholder="Mật khẩu">
+      <div class="btns" style="margin-top:10px"><button class="btn pri" onclick="Sync.login()">Đăng nhập</button></div>`;
+    const pend=Object.keys(db.dirty).length;
+    return`<div class="kv"><span>${esc(session.user.email)}</span><span class="dot ${status==='err'?'err':status==='busy'?'busy':'ok'}"></span></div>
+      <div class="kv"><span>Trạng thái</span><span class="hint">${status==='err'?'Lỗi: '+esc(err):status==='busy'?'Đang đồng bộ…':pend?pend+' thay đổi chờ gửi':'Đã đồng bộ'}</span></div>
+      <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="Sync.run()">Đồng bộ ngay</button><button class="btn sm dng" onclick="Sync.logout()">Đăng xuất</button></div>`}
+  return{init,schedule,run,login,logout,cardHtml,paintDot};
+})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Sync.run();Ver.check()}});
+window.addEventListener('online',()=>Sync.run());
+
+/* ═══════════════════ Phiên bản / Service worker ═══════════════════ */
+const Ver={async check(manual){try{if(window.ST_BUILD==='dev'){if(manual)toast('Bản dev');return}
+  const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=/CACHE_NAME='scoretrack-(v\d+)'/.exec(t);
+  if(m&&m[1]!==window.ST_BUILD){$('#banner').innerHTML=`<div class="banner"><span>🔄 Có bản mới</span><button class="btn sm pri" onclick="Ver.reload()">Tải lại</button></div>`}else if(manual)toast('Đang dùng bản mới nhất')}catch{if(manual)toast('Không kiểm tra được (offline?)')}},
+  async reload(){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('scoretrack-v')).map(k=>caches.delete(k)))}catch{}location.reload()}};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+render();Sync.init();Ver.check();
+</script>
+</body>
+</html>
