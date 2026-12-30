@@ -455,7 +455,7 @@ const Sync=(function(){
   let client=null,session=null,status='off',err='',timer=null,running=false;
   function c(){if(client)return client;if(!window.supabase?.createClient)return null;
     client=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'st-auth',storage:window.localStorage}});
-    client.auth.onAuthStateChange((_e,s)=>{const was=!!session;session=s;if(s&&!was)run();paint();overlay()});return client}
+    client.auth.onAuthStateChange((ev,s)=>{const was=!!session;session=s;if(ev==='PASSWORD_RECOVERY'){newPassword();return}if(s&&!was)run();paint();overlay()});return client}
   const SKIP='st-cloud-skip';
   const skipped=()=>localStorage.getItem(SKIP)==='1';
   const hasToken=()=>!!localStorage.getItem('st-auth');
@@ -478,7 +478,7 @@ const Sync=(function(){
         ${up?'<input id="aP2" type="password" placeholder="Xác nhận mật khẩu" autocomplete="new-password"><p class="msg" style="font-size:12px">Mật khẩu ≥ 6 ký tự</p>':''}
         <p class="err" id="aErr"></p>
         <button class="btn pri" id="aGo" style="padding:12px">${up?'Tạo tài khoản':'Đăng nhập'}</button>
-        <div style="text-align:center"><button class="link" id="aTog">${up?'← Quay lại đăng nhập':'Tạo tài khoản mới'}</button></div>
+        <div style="display:flex;justify-content:space-between"><button class="link" id="aTog">${up?'← Quay lại đăng nhập':'Tạo tài khoản mới'}</button>${up?'':'<button class="link" id="aFor">Quên mật khẩu?</button>'}</div>
         <button class="skip" id="aSkip">Dùng offline, không đăng nhập</button></div>`;
       const E=ov.querySelector('#aE'),P=ov.querySelector('#aP'),P2=ov.querySelector('#aP2'),err=ov.querySelector('#aErr'),btn=ov.querySelector('#aGo');
       const setErr=t=>err.textContent=t||'';
@@ -500,11 +500,31 @@ const Sync=(function(){
         }catch(e){const m=e?.message||String(e);setErr(!up&&/invalid.*credential|invalid login/i.test(m)?'Email hoặc mật khẩu sai.':'Lỗi: '+m);btn.disabled=false;btn.textContent=o}};
       btn.onclick=go;[E,P,P2].forEach(i=>i&&i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
       ov.querySelector('#aTog').onclick=()=>{mode=up?'signin':'signup';draw()};
+      const fo=ov.querySelector('#aFor');if(fo)fo.onclick=async()=>{const email=E.value.trim();if(!email)return setErr('Nhập email trước, rồi bấm Quên mật khẩu.');
+        if(!c())return setErr('Không tải được thư viện — kiểm tra mạng.');
+        const{error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+        if(error)return setErr('Lỗi: '+error.message);err.style.color='var(--good)';setErr('✓ Đã gửi email. Mở link trong email bằng máy này để đặt mật khẩu mới.')};
       ov.querySelector('#aSkip').onclick=()=>{localStorage.setItem(SKIP,'1');ov.remove()};
       setTimeout(()=>E.value?P.focus():null,50)};
     draw();
   }
   function openLogin(){overlay(true)}
+  /* Mở từ link "đặt lại mật khẩu" trong email → form đặt mật khẩu mới */
+  function newPassword(){
+    document.getElementById('st-auth')?.remove();
+    const ov=document.createElement('div');ov.id='st-auth';document.body.appendChild(ov);
+    ov.innerHTML=`<div class="box"><div class="logo">🔑</div><h1>Đặt mật khẩu mới</h1><p class="msg">${esc(session?.user?.email||'')}</p>
+      <input id="nP" type="password" placeholder="Mật khẩu mới (≥ 6 ký tự)" autocomplete="new-password">
+      <input id="nP2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+      <p class="err" id="nErr"></p><button class="btn pri" id="nGo" style="padding:12px">Lưu mật khẩu</button></div>`;
+    const err=ov.querySelector('#nErr'),btn=ov.querySelector('#nGo');
+    btn.onclick=async()=>{const a=ov.querySelector('#nP').value,b=ov.querySelector('#nP2').value;
+      if(a.length<6)return err.textContent='Mật khẩu ≥ 6 ký tự.';if(a!==b)return err.textContent='Hai mật khẩu không khớp.';
+      btn.disabled=true;const{error}=await client.auth.updateUser({password:a});btn.disabled=false;
+      if(error)return err.textContent='Lỗi: '+error.message;
+      ov.remove();toast('Đã đổi mật khẩu ✓');history.replaceState(null,'',location.pathname);
+      if(await member()){localStorage.removeItem(SKIP);run()}paint();overlay()};
+  }
   /* Nhóm (scoretrack_members): chỉ thành viên mới đọc/ghi được điểm — RLS phía server */
   let group=localStorage.getItem('st-group')||null;
   async function member(){

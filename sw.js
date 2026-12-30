@@ -1,5 +1,5 @@
 // Bump on every deploy (deploy.ps1 does this) so old caches are purged.
-const CACHE_NAME='scoretrack-v202612301753';
+const CACHE_NAME='scoretrack-v202612301802';
 const APP_SHELL=['./','./index.html','./holiday-themes.js','./manifest.json','./icon-192.png','./apple-touch-icon.png'];
 const LIB_CACHE='scoretrack-lib-1';
 const LIB_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
