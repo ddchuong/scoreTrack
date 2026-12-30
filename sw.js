@@ -1,5 +1,5 @@
 // Bump on every deploy (deploy.ps1 does this) so old caches are purged.
-const CACHE_NAME='scoretrack-v202612301727';
+const CACHE_NAME='scoretrack-v202612301734';
 const APP_SHELL=['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png'];
 const LIB_CACHE='scoretrack-lib-1';
 const LIB_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
@@ -9,7 +9,7 @@ self.addEventListener('install',e=>{
   self.skipWaiting();
 });
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE_NAME&&k!==LIB_CACHE).map(k=>caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('scoretrack-v')&&k!==CACHE_NAME).map(k=>caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch',e=>{

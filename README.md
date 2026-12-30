@@ -1,4 +1,4 @@
-# ScoreTrack 📊 — Điểm của Anna
+# ScoreTrack 📊
 
 PWA theo dõi điểm & tính điểm trung bình (HK1, HK2, cả năm), chạy offline trên iPhone, đồng bộ qua Supabase (dùng chung project + tài khoản với CardTrack).
 
@@ -11,14 +11,14 @@ PWA theo dõi điểm & tính điểm trung bình (HK1, HK2, cả năm), chạy 
 
 ## Cài lần đầu
 1. Supabase (project CardTrack) → SQL Editor → chạy `supabase/schema.sql`.
-2. Tạo repo `ddchuong/anna-scoretrack` trên GitHub (public), rồi trong thư mục này:
+2. Tạo repo `ddchuong/scoretrack` trên GitHub (public), rồi trong thư mục này:
    ```powershell
    git init; git branch -M main
-   git remote add origin https://github.com/ddchuong/anna-scoretrack.git
+   git remote add origin https://github.com/ddchuong/scoretrack.git
    .\deploy.ps1
    ```
 3. GitHub → Settings → Pages → Source: `main` / root → Save.
-4. iPhone: mở https://ddchuong.github.io/anna-scoretrack/ bằng **Safari** → Share → **Add to Home Screen**.
+4. iPhone: mở https://ddchuong.github.io/scoretrack/ bằng **Safari** → Share → **Add to Home Screen**.
 5. Trong app: Cài đặt → Đồng bộ → đăng nhập bằng tài khoản CardTrack.
 
 ## Deploy bản mới

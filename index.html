@@ -21,7 +21,9 @@ button{font:inherit;color:inherit}
 input,select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
 input:focus,select:focus{outline:none;border-color:var(--acc)}
 header{display:flex;align-items:center;gap:8px;padding:12px 16px 6px}
-header h1{font-size:20px;margin:0;flex:1}
+header h1{font-size:20px;margin:0;white-space:nowrap}
+.who{flex:1;min-width:0;font-size:15px;font-weight:600;color:#ffd479;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding-left:4px}
+.who.empty{color:var(--mute);font-weight:400;font-size:13px}
 .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
 .dot.ok{background:var(--good)}.dot.busy{background:var(--mid)}.dot.err{background:var(--bad)}
@@ -106,6 +108,7 @@ header{min-width:0}header .chip{white-space:nowrap;overflow:hidden;text-overflow
 <div id="banner"></div>
 <header>
   <h1>ScoreTrack</h1>
+  <span class="who" id="who" onclick="editStudent()"></span>
   <span class="chip" id="yearChip" onclick="openYearPicker()">…</span>
   <span class="dot" id="syncDot" title="Đồng bộ"></span>
 </header>
@@ -117,7 +120,7 @@ header{min-width:0}header .chip{white-space:nowrap;overflow:hidden;text-overflow
 </nav>
 <div class="toast" id="toast"></div>
 <script>
-window.ST_BUILD='v202612301727';
+window.ST_BUILD='v202612301734';
 /* ═══════════════════ Store (localStorage, record-based for LWW sync) ═══════════════════
    Records: {id, kind:'meta'|'year'|'score', data, ts(ms, client), del?:true}
    year.data  = {name, schoolYear, order, cfg:{w:{tx,gk,ck,hk1,hk2}, txCols, round, extra:[{id,name,w}]}, subjects:[{id,name,ov:{tx,gk,ck,txCols}}]}
@@ -141,10 +144,15 @@ function saveYear(y){const{id,...d}=y;put(id,'year',d)}
 function sid(y,s,hk){return`s|${y}|${s}|${hk}`}
 function score(y,s,hk){return get(sid(y,s,hk))||{tx:[],gk:null,ck:null,ex:{}}}
 
+// Mã cố định cho năm/môn mặc định → nhiều máy cùng tạo sẵn vẫn gộp được khi sync (không ra 2 "Lớp 7")
 function ensureSeed(){
+  const ys=years();
+  if(ys.length===1&&ys[0].id!=='y_lop7'&&!Object.values(db.rec).some(r=>r.kind==='score')&&ys[0].subjects.map(s=>s.name).join('|')===DEF_SUBJ.join('|')){
+    delete db.rec[ys[0].id];delete db.dirty[ys[0].id];persist();   // bản tạo sẵn cũ (mã ngẫu nhiên, chưa có điểm) → thay bằng mã cố định
+  }
   if(years().length)return;
-  const y={id:'y_'+uid(),name:'Lớp 7',schoolYear:'2026–2027',order:7,cfg:clone(TT22),subjects:DEF_SUBJ.map(n=>({id:'m_'+uid(),name:n,ov:{}}))};
-  saveYear(y);put('meta','meta',{active:y.id});
+  const y={id:'y_lop7',name:'Lớp 7',schoolYear:'2026–2027',order:7,cfg:clone(TT22),subjects:DEF_SUBJ.map((n,i)=>({id:'m_d'+(i+1),name:n,ov:{}}))};
+  saveYear(y);put('meta','meta',{...meta(),active:y.id});
 }
 
 /* ═══════════════════ Tính điểm ═══════════════════
@@ -182,6 +190,7 @@ function render(){
   ensureSeed();
   const y=activeYear();
   $('#yearChip').textContent=`${y.name} · ${y.schoolYear||''} ▾`;
+  const nm=(meta().student||'').trim(),w=$('#who');w.textContent=nm||'＋ Tên';w.classList.toggle('empty',!nm);document.title=nm?`ScoreTrack · ${nm}`:'ScoreTrack';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#app').innerHTML=tab==='home'?viewHome(y):tab==='goal'?viewGoal(y):viewCfg(y);
   if(tab==='goal')bindGoal(y);
@@ -307,7 +316,11 @@ function viewCfg(y){
   const c=y.cfg;
   const st=(k,label,path,min=0,step=0.5)=>`<div class="kv"><span>${label}</span><div class="step"><button onclick="bump('${path}',-${step},${min})">−</button><b>${fmtv(getPath(c,path),2)}</b><button onclick="bump('${path}',${step},${min})">+</button></div></div>`;
   const den=`nTX×${fmtv(c.w.tx,2)}`;
-  return`<h2>Hệ số — ${esc(y.name)}</h2><div class="card">
+  return`<h2>Học sinh</h2><div class="card">
+    <div class="kv"><span>Tên hiển thị</span><span class="btns"><b>${esc(meta().student||'–')}</b> <button class="btn sm" onclick="editStudent()">Sửa</button></span></div>
+    <p class="hint" style="margin:6px 0 0">Hiện trên thanh tiêu đề, dùng chung cho mọi năm học.</p></div>
+
+  <h2>Hệ số — ${esc(y.name)}</h2><div class="card">
     ${st('tx','Thường xuyên (TX)','w.tx')}${st('gk','Giữa kỳ (GK)','w.gk')}${st('ck','Cuối kỳ (CK)','w.ck')}
     ${st('hk1','Học kỳ 1 (khi tính cả năm)','w.hk1')}${st('hk2','Học kỳ 2 (khi tính cả năm)','w.hk2')}
     ${st('cols','Số cột TX','txCols',1,1)}${st('rd','Làm tròn TB môn (chữ số)','round',0,1)}
@@ -334,7 +347,7 @@ function viewCfg(y){
   <h2>Dữ liệu</h2><div class="card"><div class="btns">
     <button class="btn sm" onclick="exportJson()">Xuất JSON</button>
     <button class="btn sm" onclick="importJson()">Nhập JSON</button>
-    <button class="btn sm" onclick="loadSample()">Nạp điểm mẫu (bảng Excel)</button>
+    <button class="btn sm" onclick="loadSample(1)">Nạp điểm HK1 từ bảng mẫu</button>
     <button class="btn sm" onclick="Ver.check(true)">Kiểm tra bản mới</button></div>
     <p class="hint">Bản: ${esc(window.ST_BUILD)}</p></div>`;
 }
@@ -365,6 +378,7 @@ function saveSubj(id){
 }
 function removeSubj(id){const y=activeYear();if(!confirm('Xoá môn này khỏi năm học? Điểm của môn sẽ bị xoá.'))return;y.subjects=y.subjects.filter(s=>s.id!==id);[1,2].forEach(h=>del(sid(y.id,id,h)));saveYear(y);closeSheet();render()}
 function moveSubj(i,d){const y=activeYear();const j=i+d;if(j<0||j>=y.subjects.length)return;[y.subjects[i],y.subjects[j]]=[y.subjects[j],y.subjects[i]];saveYear(y);render()}
+function editStudent(){const n=prompt('Tên học sinh',meta().student||'');if(n==null)return;put('meta','meta',{...meta(),student:n.trim()});render()}
 function renameYear(){const y=activeYear();const n=prompt('Tên năm học',y.name);if(!n)return;const sy=prompt('Niên khoá',y.schoolYear||'');y.name=n;if(sy!=null)y.schoolYear=sy;saveYear(y);render()}
 function deleteYear(){const ys=years();if(ys.length<2)return toast('Cần giữ ít nhất 1 năm học');const y=activeYear();if(!confirm(`Xoá ${y.name} và toàn bộ điểm của năm này?`))return;
   Object.values(db.rec).filter(r=>r.kind==='score'&&r.id.startsWith('s|'+y.id+'|')).forEach(r=>del(r.id));del(y.id);put('meta','meta',{...meta(),active:years()[0].id});render()}
@@ -383,16 +397,16 @@ const SAMPLE={
  'Tin học':  [[[10,10],8.3,9.5],[[10,10],10,9.3]],
  'Sử Địa':   [[[10,10,10],null,8],[[10,10,9,10],9.3,9.3]],
  'KHTN':     [[[7.5,10,8.8],10,9.5],[[10,10,10,10],9,8.3]]};
-function loadSample(){const y=activeYear();if(!confirm(`Nạp điểm mẫu từ bảng Excel vào ${y.name}? Điểm hiện có của các môn trùng tên sẽ bị ghi đè.`))return;
-  let n=0;y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;d.forEach(([tx,gk,ck],i)=>put(sid(y.id,s.id,i+1),'score',{tx,gk,ck,ex:{}}))});render();toast(`Đã nạp ${n} môn`)}
+function loadSample(hk=1){const y=activeYear();if(!confirm(`Nạp điểm HK${hk} từ bảng điểm mẫu vào ${y.name}? Điểm HK${hk} hiện có của các môn trùng tên sẽ bị ghi đè.`))return;
+  let n=0;y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;const[tx,gk,ck]=d[hk-1];put(sid(y.id,s.id,hk),'score',{tx,gk,ck,ex:{}})});render();toast(`Đã nạp HK${hk}: ${n} môn`)}
 
 /* ═══════════════════ Sync (Supabase — dùng chung project với CardTrack) ═══════════════════
-   Bảng public.anna_scores (user_id,id) PK, data jsonb, client_ts bigint, updated_at (server), deleted_at.
+   Bảng public.scoretrack_records (user_id,id) PK, data jsonb, client_ts bigint, updated_at (server), deleted_at.
    Push: upsert các bản ghi dirty. Pull: updated_at > lastPull; nhận nếu client_ts mới hơn bản local. */
 const Sync=(function(){
   const SUPA_URL="https://ogoauykxmccacnxzcbdz.supabase.co";
   const SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9nb2F1eWt4bWNjYWNueHpjYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5Mjk2MDEsImV4cCI6MjEwNDUwNTYwMX0.GSlt6iaO7nQ_6TZUOvF-4o8oxReHLnNumAJqvvhKIvM";
-  const T='anna_scores';
+  const T='scoretrack_records';
   let client=null,session=null,status='off',err='',timer=null,running=false;
   function c(){if(client)return client;if(!window.supabase?.createClient)return null;
     client=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'st-auth',storage:window.localStorage}});

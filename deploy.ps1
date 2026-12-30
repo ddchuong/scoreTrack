@@ -29,4 +29,4 @@ git add ScoreTrack.html index.html sw.js manifest.json icon-192.png icon-512.png
 git commit -m "deploy $stamp"
 git push -u origin main
 if($LASTEXITCODE -ne 0){ throw "[deploy] git push FAILED" }
-Write-Host "[deploy] pushed -> https://ddchuong.github.io/anna-scoretrack/" -ForegroundColor Green
+Write-Host "[deploy] pushed -> https://ddchuong.github.io/scoretrack/" -ForegroundColor Green
