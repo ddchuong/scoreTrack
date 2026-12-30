@@ -113,6 +113,17 @@ header{z-index:4;border-radius:0 0 14px 14px}
 #htHost{display:none}
 #htDeco .corner[style*="bottom"]{margin-bottom:calc(56px + env(safe-area-inset-bottom))}
 main{position:relative;z-index:2}
+
+/* Màn đăng nhập (giống CardTrack) */
+#st-auth{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--txt);display:flex;align-items:center;justify-content:center;padding:16px}
+#st-auth .box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+#st-auth h1{margin:0 0 4px;font-size:22px;text-align:center}
+#st-auth .msg{margin:0;text-align:center;color:var(--mute);font-size:14px}
+#st-auth input{padding:12px;font-size:15px}
+#st-auth .err{color:var(--bad);font-size:13px;text-align:center;min-height:16px;margin:0}
+#st-auth .link{background:none;border:0;color:var(--acc);cursor:pointer;font-size:13px;padding:4px;text-decoration:underline}
+#st-auth .skip{background:none;border:1px solid var(--line);border-radius:10px;color:var(--mute);padding:10px;cursor:pointer;font-size:13px}
+#st-auth .logo{font-size:44px;text-align:center}
 @keyframes up{from{transform:translateY(40%)}to{transform:none}}
 @keyframes fd{from{opacity:0}to{opacity:1}}
 </style>
@@ -124,7 +135,7 @@ main{position:relative;z-index:2}
   <div class="ttl"><h1><span>ScoreTrack</span><span class="who" id="who" onclick="editStudent()"></span></h1></div>
   <span class="chip" id="yearChip" onclick="openYearPicker()">…</span>
   <button class="tbtn" id="themeBtn" onclick="toggleTheme()" title="Sáng / Tối"></button>
-  <span class="dot" id="syncDot" title="Đồng bộ"></span>
+  <span class="dot" id="syncDot" title="Đồng bộ" onclick="Sync.signedIn()?Sync.run():Sync.openLogin()" style="cursor:pointer"></span>
 </header>
 <div id="htHost"></div>
 <main id="app"></main>
@@ -154,7 +165,7 @@ function toggleTheme(){const t=document.documentElement.dataset.theme==='light'?
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const clone=o=>JSON.parse(JSON.stringify(o));
 function get(id){const r=db.rec[id];return r&&!r.del?r.data:null}
-function put(id,kind,data){db.rec[id]={id,kind,data,ts:Date.now()};db.dirty[id]=1;persist();Sync.schedule()}
+function put(id,kind,data,ts){db.rec[id]={id,kind,data,ts:ts||Date.now()};db.dirty[id]=1;persist();Sync.schedule()}
 function del(id){const r=db.rec[id];if(!r)return;db.rec[id]={...r,del:true,ts:Date.now()};db.dirty[id]=1;persist();Sync.schedule()}
 function years(){return Object.values(db.rec).filter(r=>r.kind==='year'&&!r.del).map(r=>({id:r.id,...r.data})).sort((a,b)=>(a.order||0)-(b.order||0))}
 function meta(){return get('meta')||{}}
@@ -171,15 +182,15 @@ function ensureSeed(){
   }
   if(years().length)return;
   const y={id:'y_lop7',name:'Lớp 7',schoolYear:'2026–2027',order:7,cfg:clone(TT22),subjects:DEF_SUBJ.map((n,i)=>({id:'m_d'+(i+1),name:n,ov:{}}))};
-  saveYear(y);put('meta','meta',{...meta(),active:y.id});
+  const{id,...d}=y;put(id,'year',d,1);put('meta','meta',{...meta(),active:y.id},1);   // ts=1: bản tạo sẵn không bao giờ đè dữ liệu thật trên server
 }
 // Nạp điểm HK1 từ bảng mẫu 1 lần, chỉ trên máy đã mở app trước đó và chưa có điểm nào.
 // Máy mới cài (iPhone) không tự nạp → lấy điểm qua đồng bộ, tránh ghi đè điểm thật.
 function autoSampleHK1(){
   if(!HAD_DB||meta().sampleHK1||Object.values(db.rec).some(r=>r.kind==='score'))return;
   const y=activeYear();let n=0;
-  y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;const[tx,gk,ck]=d[0];put(sid(y.id,s.id,1),'score',{tx,gk,ck,ex:{}})});
-  put('meta','meta',{...meta(),sampleHK1:true});if(n)setTimeout(()=>toast(`Đã nạp điểm HK1 (${n} môn) từ bảng mẫu`),300);
+  y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;const[tx,gk,ck]=d[0];put(sid(y.id,s.id,1),'score',{tx,gk,ck,ex:{}},2)});
+  put('meta','meta',{...meta(),sampleHK1:true},2);if(n)setTimeout(()=>toast(`Đã nạp điểm HK1 (${n} môn) từ bảng mẫu`),300);
 }
 
 /* ═══════════════════ Tính điểm ═══════════════════
@@ -348,7 +359,7 @@ function viewCfg(y){
     <div class="kv"><span>Chế độ</span><button class="btn sm" onclick="toggleTheme();render()">${document.documentElement.dataset.theme==='light'?'☀️ Sáng':'🌙 Tối'}</button></div>
     ${hs?`<div class="kv"><span>Theme ngày lễ</span><select style="width:58%" onchange="htSet(this.value)">${hs.innerHTML.replace(' selected','').replace(`value="${hs.value}"`,`value="${hs.value}" selected`)}</select></div>`:''}
     ${hm&&hm.style.display!=='none'?`<div class="kv"><span>Nhạc nền theme</span><button class="btn sm" onclick="document.getElementById('htMusic').click();render()">${esc(hm.textContent)}</button></div>`:''}
-    <p class="hint" style="margin:6px 0 0">Tự động: Noel (10–26/12), Năm mới (27/12–5/1), Tết Nguyên Đán (3 tuần trước → mùng 4), 8/3, 30/4–1/5, 2/9, Trung thu, 20/11.</p></div>
+    <p class="hint" style="margin:6px 0 0">Nhạc phát sau lần chạm đầu tiên (quy định của trình duyệt). Tự động: Noel (10–26/12), Năm mới (27/12–5/1), Tết Nguyên Đán (3 tuần trước → mùng 4), 8/3, 30/4–1/5, 2/9, Trung thu, 20/11.</p></div>
 
   <h2>Học sinh</h2><div class="card">
     <div class="kv"><span>Tên hiển thị</span><span class="btns"><b>${esc(meta().student||'–')}</b> <button class="btn sm" onclick="editStudent()">Sửa</button></span></div>
@@ -444,9 +455,63 @@ const Sync=(function(){
   let client=null,session=null,status='off',err='',timer=null,running=false;
   function c(){if(client)return client;if(!window.supabase?.createClient)return null;
     client=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'st-auth',storage:window.localStorage}});
-    client.auth.onAuthStateChange((_e,s)=>{const was=!!session;session=s;if(s&&!was)run();paint()});return client}
-  async function init(){for(let i=0;i<50&&!c();i++)await new Promise(r=>setTimeout(r,200));if(!client){status='off';paint();return}
-    const{data}=await client.auth.getSession();session=data.session;if(session)run();paint()}
+    client.auth.onAuthStateChange((_e,s)=>{const was=!!session;session=s;if(s&&!was)run();paint();overlay()});return client}
+  const SKIP='st-cloud-skip';
+  const skipped=()=>localStorage.getItem(SKIP)==='1';
+  const hasToken=()=>!!localStorage.getItem('st-auth');
+  async function init(){
+    if(!hasToken())overlay();                       // chưa từng đăng nhập → hiện màn đăng nhập ngay
+    for(let i=0;i<50&&!c();i++)await new Promise(r=>setTimeout(r,200));if(!client){status='off';paint();return}
+    const{data}=await client.auth.getSession();session=data.session;if(session)run();paint();overlay()}
+  /* Màn đăng nhập: hiện khi chưa đăng nhập và chưa chọn "Bỏ qua" — giống CardTrack */
+  function overlay(force){
+    const ex=document.getElementById('st-auth');
+    if(!force&&(session||skipped())){if(ex)ex.remove();return}
+    if(ex)return;
+    const ov=document.createElement('div');ov.id='st-auth';document.body.appendChild(ov);
+    let mode='signin',lastEmail='';
+    const draw=()=>{const up=mode==='signup';
+      ov.innerHTML=`<div class="box"><div class="logo">📊</div><h1>ScoreTrack ☁️</h1>
+        <p class="msg">${up?'Tạo tài khoản để đồng bộ điểm qua các thiết bị.':'Đăng nhập bằng tài khoản CardTrack để xem & đồng bộ điểm.'}</p>
+        <input id="aE" type="email" placeholder="email@example.com" autocomplete="email" inputmode="email" value="${esc(lastEmail)}">
+        <input id="aP" type="password" placeholder="Mật khẩu" autocomplete="${up?'new-password':'current-password'}">
+        ${up?'<input id="aP2" type="password" placeholder="Xác nhận mật khẩu" autocomplete="new-password"><p class="msg" style="font-size:12px">Mật khẩu ≥ 6 ký tự</p>':''}
+        <p class="err" id="aErr"></p>
+        <button class="btn pri" id="aGo" style="padding:12px">${up?'Tạo tài khoản':'Đăng nhập'}</button>
+        <div style="text-align:center"><button class="link" id="aTog">${up?'← Quay lại đăng nhập':'Tạo tài khoản mới'}</button></div>
+        <button class="skip" id="aSkip">Dùng offline, không đăng nhập</button></div>`;
+      const E=ov.querySelector('#aE'),P=ov.querySelector('#aP'),P2=ov.querySelector('#aP2'),err=ov.querySelector('#aErr'),btn=ov.querySelector('#aGo');
+      const setErr=t=>err.textContent=t||'';
+      const go=async()=>{const email=E.value.trim(),pw=P.value;lastEmail=email;
+        if(!email)return setErr('Nhập email.');if(pw.length<6)return setErr('Mật khẩu ≥ 6 ký tự.');
+        if(up&&pw!==(P2?P2.value:''))return setErr('Mật khẩu xác nhận không khớp.');
+        if(!c())return setErr('Không tải được thư viện — kiểm tra mạng.');
+        setErr('');btn.disabled=true;const o=btn.textContent;btn.textContent='Đang xử lý…';
+        try{
+          if(up){const{error}=await client.auth.signUp({email,password:pw});if(error)throw error;
+            ov.innerHTML=`<div class="box"><div class="logo">📧</div><h1>ScoreTrack ☁️</h1><p class="msg">✓ Đã tạo tài khoản. Kiểm tra email để xác thực rồi đăng nhập.</p>
+              <button class="btn pri" id="aBack" style="padding:12px">Quay lại đăng nhập</button><button class="skip" id="aSkip2">Dùng offline, không đăng nhập</button></div>`;
+            ov.querySelector('#aBack').onclick=()=>{mode='signin';draw()};ov.querySelector('#aSkip2').onclick=()=>{localStorage.setItem(SKIP,'1');ov.remove()};return}
+          const{data,error}=await client.auth.signInWithPassword({email,password:pw});if(error)throw error;
+          session=data.session||null;
+          if(!(await member())){await client.auth.signOut();session=null;btn.disabled=false;btn.textContent=o;
+            return setErr('Tài khoản này chưa được cấp quyền xem ScoreTrack.')}
+          localStorage.removeItem(SKIP);ov.remove();toast('Đã đăng nhập ✓');setTimeout(run,300);paint();
+        }catch(e){const m=e?.message||String(e);setErr(!up&&/invalid.*credential|invalid login/i.test(m)?'Email hoặc mật khẩu sai.':'Lỗi: '+m);btn.disabled=false;btn.textContent=o}};
+      btn.onclick=go;[E,P,P2].forEach(i=>i&&i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
+      ov.querySelector('#aTog').onclick=()=>{mode=up?'signin':'signup';draw()};
+      ov.querySelector('#aSkip').onclick=()=>{localStorage.setItem(SKIP,'1');ov.remove()};
+      setTimeout(()=>E.value?P.focus():null,50)};
+    draw();
+  }
+  function openLogin(){overlay(true)}
+  /* Nhóm (scoretrack_members): chỉ thành viên mới đọc/ghi được điểm — RLS phía server */
+  let group=localStorage.getItem('st-group')||null;
+  async function member(){
+    try{const{data,error}=await client.from('scoretrack_members').select('group_id').eq('user_id',session.user.id).maybeSingle();
+      if(error)throw error;group=data?.group_id||null;
+      if(group)localStorage.setItem('st-group',group);else localStorage.removeItem('st-group');return!!group}
+    catch(e){console.error(e);return!!group}}   // offline / lỗi mạng: dùng kết quả đã lưu
   function set(s,e=''){status=s;err=e;paint()}
   function paint(){paintDot();const el=document.getElementById('syncCard');if(el)el.innerHTML=cardHtml()}
   function paintDot(){const d=document.getElementById('syncDot');if(!d)return;d.className='dot '+(!session?'':status==='busy'?'busy':status==='err'?'err':'ok');d.title=!session?'Chưa đăng nhập':status==='err'?err:'Đã đồng bộ'}
@@ -454,10 +519,11 @@ const Sync=(function(){
   async function run(){
     if(!session||running||!navigator.onLine)return;running=true;set('busy');
     try{
+      if(!group&&!(await member())){set('err','Tài khoản chưa được cấp quyền');return}
       // push
       const ids=Object.keys(db.dirty);
-      if(ids.length){const rows=ids.map(id=>db.rec[id]).filter(Boolean).map(r=>({user_id:session.user.id,id:r.id,kind:r.kind,data:r.data,client_ts:r.ts,deleted_at:r.del?new Date(r.ts).toISOString():null}));
-        for(let i=0;i<rows.length;i+=200){const{error}=await client.from(T).upsert(rows.slice(i,i+200),{onConflict:'user_id,id'});if(error)throw error}
+      if(ids.length){const rows=ids.map(id=>db.rec[id]).filter(Boolean).map(r=>({group_id:group,id:r.id,kind:r.kind,data:r.data,client_ts:r.ts,deleted_at:r.del?new Date(r.ts).toISOString():null}));
+        for(let i=0;i<rows.length;i+=200){const{error}=await client.from(T).upsert(rows.slice(i,i+200),{onConflict:'group_id,id'});if(error)throw error}
         ids.forEach(id=>{if(db.rec[id]&&rows.find(r=>r.id===id&&r.client_ts===db.rec[id].ts))delete db.dirty[id]});persist()}
       // pull
       let q=client.from(T).select('id,kind,data,client_ts,updated_at,deleted_at').order('updated_at',{ascending:true}).limit(1000);
@@ -470,17 +536,18 @@ const Sync=(function(){
       if((data||[]).length===1000)setTimeout(run,100);
     }catch(e){console.error(e);set('err',e.message||String(e))}finally{running=false}
   }
-  async function login(){const email=$('#sE').value.trim(),pw=$('#sP').value;if(!email||!pw)return toast('Nhập email + mật khẩu');
-    if(!c())return toast('Chưa tải được thư viện, thử lại khi có mạng');const{error}=await client.auth.signInWithPassword({email,password:pw});if(error)return toast(error.message);toast('Đã đăng nhập')}
-  async function logout(){if(!confirm('Đăng xuất? Dữ liệu vẫn giữ trên máy này.'))return;await client.auth.signOut();session=null;paint()}
-  function cardHtml(){if(!session)return`<p class="hint" style="margin-top:0">Đăng nhập bằng tài khoản CardTrack để đồng bộ điểm giữa iPhone và máy tính. Không đăng nhập vẫn dùng offline bình thường.</p>
-      <input id="sE" type="email" autocomplete="username" placeholder="Email" style="margin-bottom:8px"><input id="sP" type="password" autocomplete="current-password" placeholder="Mật khẩu">
-      <div class="btns" style="margin-top:10px"><button class="btn pri" onclick="Sync.login()">Đăng nhập</button></div>`;
+  async function logout(){const pend=Object.keys(db.dirty).length;
+    if(!confirm((pend?`Còn ${pend} thay đổi CHƯA đồng bộ sẽ bị mất. `:'')+'Đăng xuất và xoá điểm đang lưu trên máy này? (Điểm trên cloud vẫn còn, đăng nhập lại là có.)'))return;
+    try{await client.auth.signOut()}catch{}session=null;['st-db-v1','st-group',SKIP].forEach(k=>localStorage.removeItem(k));location.reload()}
+  function cardHtml(){if(!session)return`<div class="kv"><span>Chưa đăng nhập</span><span class="dot"></span></div>
+      <p class="hint">Đang dùng offline: điểm chỉ lưu trên máy này, không đồng bộ.</p>
+      <div class="btns" style="margin-top:10px"><button class="btn pri" onclick="Sync.openLogin()">Đăng nhập</button></div>`;
     const pend=Object.keys(db.dirty).length;
+    if(!group)return`<div class="kv"><span>${esc(session.user.email)}</span><span class="dot err"></span></div><p class="hint" style="color:var(--bad)">Tài khoản chưa được cấp quyền xem ScoreTrack.</p><div class="btns"><button class="btn sm dng" onclick="Sync.logout()">Đăng xuất</button></div>`;
     return`<div class="kv"><span>${esc(session.user.email)}</span><span class="dot ${status==='err'?'err':status==='busy'?'busy':'ok'}"></span></div>
       <div class="kv"><span>Trạng thái</span><span class="hint">${status==='err'?'Lỗi: '+esc(err):status==='busy'?'Đang đồng bộ…':pend?pend+' thay đổi chờ gửi':'Đã đồng bộ'}</span></div>
       <div class="btns" style="margin-top:10px"><button class="btn sm" onclick="Sync.run()">Đồng bộ ngay</button><button class="btn sm dng" onclick="Sync.logout()">Đăng xuất</button></div>`}
-  return{init,schedule,run,login,logout,cardHtml,paintDot};
+  return{init,schedule,run,logout,cardHtml,paintDot,openLogin,signedIn:()=>!!session};
 })();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Sync.run();Ver.check()}});
 window.addEventListener('online',()=>Sync.run());
@@ -495,6 +562,18 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 paintTheme();ensureSeed();autoSampleHK1();render();Sync.init();Ver.check();
 </script>
 <script>
+/* Nhạc nền theme: mặc định BẬT (người dùng tắt thì nhớ lựa chọn) */
+try{if(localStorage.getItem('st-holiday-theme-music')==null)localStorage.setItem('st-holiday-theme-music','on')}catch(e){}
+/* iPhone/Safari chỉ cho phát âm thanh khi AudioContext được mở ngay trong lần chạm của người dùng.
+   holiday-themes.js tạo AudioContext sau một bước async → mở khoá sẵn 1 context ở lần chạm đầu và đưa cho nó dùng. */
+(function(){
+  const Orig=window.AudioContext||window.webkitAudioContext;if(!Orig)return;let shared=null;
+  function unlock(){try{if(!shared)shared=new Orig();if(shared.state==='suspended')shared.resume();
+    const b=shared.createBuffer(1,1,22050),src=shared.createBufferSource();src.buffer=b;src.connect(shared.destination);src.start(0)}catch(e){}}
+  document.addEventListener('pointerdown',unlock,true);document.addEventListener('touchend',unlock,true);
+  function Shared(){return shared||(shared=new Orig())}
+  Shared.prototype=Orig.prototype;window.AudioContext=Shared;window.webkitAudioContext=Shared;
+})();
 window.HT_CONFIG={header:'header',title:'.ttl h1',selectorIn:'#htHost',storageKey:'st-holiday-theme',mode:'all',cornerSize:120,musicBase:'./music/'};
 </script>
 <script src="holiday-themes.js"></script>
