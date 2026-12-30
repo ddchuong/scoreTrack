@@ -12,8 +12,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>ScoreTrack</title>
+<script>(function(){var t;try{t=localStorage.getItem('st-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})()</script>
 <style>
-:root{--bg:#0d1117;--card:#161b22;--card2:#1f2630;--line:#2a313c;--txt:#e6edf3;--mute:#8b949e;--acc:#58a6ff;--good:#3fb950;--mid:#d29922;--bad:#f85149;--r:14px}
+:root{--bg:#0d1117;--card:#161b22;--card2:#1f2630;--line:#2a313c;--txt:#e6edf3;--mute:#8b949e;--acc:#58a6ff;--onacc:#04111f;--good:#3fb950;--mid:#d29922;--bad:#f85149;--who:#ffd479;--navbg:rgba(13,17,23,.92);--main:linear-gradient(160deg,#1c2a3d,#161b22);--mainb:#3b4a5e;--outer:#06090d;--code:#0b0f14;--codetxt:#c9d1d9;--r:14px;color-scheme:dark}
+[data-theme=light]{--bg:#f3f5f8;--card:#fff;--card2:#eef1f5;--line:#d9dee5;--txt:#1f2328;--mute:#656d76;--acc:#0969da;--onacc:#fff;--good:#1a7f37;--mid:#9a6700;--bad:#cf222e;--who:#b35900;--navbg:rgba(243,245,248,.92);--main:linear-gradient(160deg,#dbeafe,#fff);--mainb:#b6cff5;--outer:#e3e7ec;--code:#f6f8fa;--codetxt:#1f2328;color-scheme:light}
+.tbtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card2);font-size:14px;line-height:1;padding:0;cursor:pointer;flex:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(70px + env(safe-area-inset-bottom)) env(safe-area-inset-left);min-height:100vh}
@@ -22,7 +25,7 @@ input,select{font:inherit;color:var(--txt);background:var(--card2);border:1px so
 input:focus,select:focus{outline:none;border-color:var(--acc)}
 header{display:flex;align-items:center;gap:8px;padding:12px 16px 6px}
 header h1{font-size:20px;margin:0;white-space:nowrap}
-.who{flex:1;min-width:0;font-size:15px;font-weight:600;color:#ffd479;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding-left:4px}
+.who{min-width:0;font-size:15px;font-weight:600;color:var(--who);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding-left:4px}
 .who.empty{color:var(--mute);font-weight:400;font-size:13px}
 .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
@@ -32,7 +35,7 @@ main{padding:6px 16px 20px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:center}
 .box .l{font-size:12px;color:var(--mute)}
 .box .v{font-size:26px;font-weight:700;margin-top:2px}
-.box.main{border-color:#3b4a5e;background:linear-gradient(160deg,#1c2a3d,#161b22)}
+.box.main{border-color:var(--mainb);background:var(--main)}
 .box.main .v{font-size:32px}
 .g{color:var(--good)}.m{color:var(--mid)}.b{color:var(--bad)}.n{color:var(--mute)}
 .list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -45,13 +48,13 @@ main{padding:6px 16px 20px}
 .row .nm{font-weight:600}
 .row .c{font-variant-numeric:tabular-nums}
 .row .cn{font-weight:700}
-.badge{display:inline-block;font-size:10px;font-weight:600;color:var(--mid);border:1px solid #6b5216;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.badge{display:inline-block;font-size:10px;font-weight:600;color:var(--mid);border:1px solid var(--mid);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
 .arrow{color:var(--mute);text-align:right}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:20px 4px 8px;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
 .hint{font-size:12px;color:var(--mute)}
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#04111f;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 .btn.dng{color:var(--bad)}
 .btn.sm{padding:6px 10px;font-size:13px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -60,8 +63,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:34px;height:34px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:18px;cursor:pointer}
 .step b{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
-.formula{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#0b0f14;border:1px dashed var(--line);border-radius:10px;padding:10px;color:#c9d1d9;margin-top:10px;word-break:break-word}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(13,17,23,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.formula{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);border:1px dashed var(--line);border-radius:10px;padding:10px;color:var(--codetxt);margin-top:10px;word-break:break-word}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--navbg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;background:none;border:0;padding:9px 0 7px;font-size:11px;color:var(--mute);cursor:pointer}
 nav button i{display:block;font-style:normal;font-size:20px;line-height:24px}
 nav button.on{color:var(--acc)}
@@ -71,7 +74,7 @@ nav button.on{color:var(--acc)}
 .sheet h3{margin:0;font-size:18px;flex:1}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:12px 0}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;cursor:pointer;color:var(--mute)}
-.seg button.on{background:var(--bg);color:var(--txt);font-weight:600}
+.seg button.on{background:var(--card);color:var(--txt);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cell label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
 .cell label small{color:#6e7681}
@@ -81,7 +84,7 @@ nav button.on{color:var(--acc)}
 .live .box{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#30363d;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;white-space:nowrap}
 .toast.on{opacity:1}
-.banner{margin:8px 16px 0;background:#132a44;border:1px solid #1f6feb;border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:14px}
+.banner{margin:8px 16px 0;background:var(--card2);border:1px solid var(--acc);border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:14px}
 .banner span{flex:1}
 .res{font-size:15px;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
 .res:last-child{border-bottom:0}
@@ -93,12 +96,23 @@ nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,var(--w))}
 .sheet{max-width:var(--w);margin:0 auto}
 header{min-width:0}header .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 @media (min-width:600px){
-  html{background:#06090d}
-  body{background:#06090d}
+  html{background:var(--outer)}
+  body{background:var(--outer)}
   header,main{background:var(--bg)}
   body::before{content:"";position:fixed;top:0;bottom:0;left:50%;width:var(--w);transform:translateX(-50%);background:var(--bg);border-left:1px solid var(--line);border-right:1px solid var(--line);z-index:-1}
   nav{border-left:1px solid var(--line);border-right:1px solid var(--line)}
 }
+
+/* holiday-themes.js (dùng chung với TTLVN portal) — chỉnh cho khung điện thoại */
+#htCanvas,#htDeco{z-index:3!important}
+header{z-index:4;border-radius:0 0 14px 14px}
+.ttl{flex:1;min-width:0}
+.ttl h1{display:flex;align-items:center;gap:8px;min-width:0}
+.ht-greet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important;margin-top:1px}
+.ht-icon{margin-right:2px!important}
+#htHost{display:none}
+#htDeco .corner[style*="bottom"]{margin-bottom:calc(56px + env(safe-area-inset-bottom))}
+main{position:relative;z-index:2}
 @keyframes up{from{transform:translateY(40%)}to{transform:none}}
 @keyframes fd{from{opacity:0}to{opacity:1}}
 </style>
@@ -107,11 +121,12 @@ header{min-width:0}header .chip{white-space:nowrap;overflow:hidden;text-overflow
 <body>
 <div id="banner"></div>
 <header>
-  <h1>ScoreTrack</h1>
-  <span class="who" id="who" onclick="editStudent()"></span>
+  <div class="ttl"><h1><span>ScoreTrack</span><span class="who" id="who" onclick="editStudent()"></span></h1></div>
   <span class="chip" id="yearChip" onclick="openYearPicker()">…</span>
+  <button class="tbtn" id="themeBtn" onclick="toggleTheme()" title="Sáng / Tối"></button>
   <span class="dot" id="syncDot" title="Đồng bộ"></span>
 </header>
+<div id="htHost"></div>
 <main id="app"></main>
 <nav id="nav">
   <button data-t="home" class="on"><i>📊</i>Tổng quan</button>
@@ -129,9 +144,13 @@ window.ST_BUILD='dev';
 const LS='st-db-v1';
 const TT22={w:{tx:1,gk:2,ck:3,hk1:1,hk2:2},txCols:4,round:2,extra:[]};
 const DEF_SUBJ=['Ngữ văn','Toán','GDCD','Công nghệ','Ngoại ngữ','Tin học','Sử Địa','KHTN'];
+const HAD_DB=!!localStorage.getItem(LS);   // máy đã từng mở app (Chrome PC) → tự nạp HK1 mẫu 1 lần
 let db=load();
 function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&d.rec)return d}catch{}return{rec:{},dirty:{},lastPull:null}}
 function persist(){localStorage.setItem(LS,JSON.stringify(db))}
+function paintTheme(){const t=document.documentElement.dataset.theme;const b=document.getElementById('themeBtn');if(b)b.textContent=t==='light'?'🌙':'☀️';document.querySelector('meta[name=theme-color]').content=t==='light'?'#f3f5f8':'#0d1117'}
+function htSet(v){const e=document.getElementById('htSel');if(!e)return;e.value=v;e.dispatchEvent(new Event('change'));setTimeout(render,50)}
+function toggleTheme(){const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('st-theme',t)}catch{}paintTheme()}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const clone=o=>JSON.parse(JSON.stringify(o));
 function get(id){const r=db.rec[id];return r&&!r.del?r.data:null}
@@ -153,6 +172,14 @@ function ensureSeed(){
   if(years().length)return;
   const y={id:'y_lop7',name:'Lớp 7',schoolYear:'2026–2027',order:7,cfg:clone(TT22),subjects:DEF_SUBJ.map((n,i)=>({id:'m_d'+(i+1),name:n,ov:{}}))};
   saveYear(y);put('meta','meta',{...meta(),active:y.id});
+}
+// Nạp điểm HK1 từ bảng mẫu 1 lần, chỉ trên máy đã mở app trước đó và chưa có điểm nào.
+// Máy mới cài (iPhone) không tự nạp → lấy điểm qua đồng bộ, tránh ghi đè điểm thật.
+function autoSampleHK1(){
+  if(!HAD_DB||meta().sampleHK1||Object.values(db.rec).some(r=>r.kind==='score'))return;
+  const y=activeYear();let n=0;
+  y.subjects.forEach(s=>{const d=SAMPLE[s.name];if(!d)return;n++;const[tx,gk,ck]=d[0];put(sid(y.id,s.id,1),'score',{tx,gk,ck,ex:{}})});
+  put('meta','meta',{...meta(),sampleHK1:true});if(n)setTimeout(()=>toast(`Đã nạp điểm HK1 (${n} môn) từ bảng mẫu`),300);
 }
 
 /* ═══════════════════ Tính điểm ═══════════════════
@@ -189,7 +216,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.
 function render(){
   ensureSeed();
   const y=activeYear();
-  $('#yearChip').textContent=`${y.name} · ${y.schoolYear||''} ▾`;
+  $('#yearChip').textContent=`${y.name} ▾`;$('#yearChip').title=y.schoolYear||'';
   const nm=(meta().student||'').trim(),w=$('#who');w.textContent=nm||'＋ Tên';w.classList.toggle('empty',!nm);document.title=nm?`ScoreTrack · ${nm}`:'ScoreTrack';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#app').innerHTML=tab==='home'?viewHome(y):tab==='goal'?viewGoal(y):viewCfg(y);
@@ -316,7 +343,14 @@ function viewCfg(y){
   const c=y.cfg;
   const st=(k,label,path,min=0,step=0.5)=>`<div class="kv"><span>${label}</span><div class="step"><button onclick="bump('${path}',-${step},${min})">−</button><b>${fmtv(getPath(c,path),2)}</b><button onclick="bump('${path}',${step},${min})">+</button></div></div>`;
   const den=`nTX×${fmtv(c.w.tx,2)}`;
-  return`<h2>Học sinh</h2><div class="card">
+  const hs=document.getElementById('htSel'),hm=document.getElementById('htMusic');
+  return`<h2>Giao diện</h2><div class="card">
+    <div class="kv"><span>Chế độ</span><button class="btn sm" onclick="toggleTheme();render()">${document.documentElement.dataset.theme==='light'?'☀️ Sáng':'🌙 Tối'}</button></div>
+    ${hs?`<div class="kv"><span>Theme ngày lễ</span><select style="width:58%" onchange="htSet(this.value)">${hs.innerHTML.replace(' selected','').replace(`value="${hs.value}"`,`value="${hs.value}" selected`)}</select></div>`:''}
+    ${hm&&hm.style.display!=='none'?`<div class="kv"><span>Nhạc nền theme</span><button class="btn sm" onclick="document.getElementById('htMusic').click();render()">${esc(hm.textContent)}</button></div>`:''}
+    <p class="hint" style="margin:6px 0 0">Tự động: Noel (10–26/12), Năm mới (27/12–5/1), Tết Nguyên Đán (3 tuần trước → mùng 4), 8/3, 30/4–1/5, 2/9, Trung thu, 20/11.</p></div>
+
+  <h2>Học sinh</h2><div class="card">
     <div class="kv"><span>Tên hiển thị</span><span class="btns"><b>${esc(meta().student||'–')}</b> <button class="btn sm" onclick="editStudent()">Sửa</button></span></div>
     <p class="hint" style="margin:6px 0 0">Hiện trên thanh tiêu đề, dùng chung cho mọi năm học.</p></div>
 
@@ -458,7 +492,24 @@ const Ver={async check(manual){try{if(window.ST_BUILD==='dev'){if(manual)toast('
   async reload(){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('scoretrack-v')).map(k=>caches.delete(k)))}catch{}location.reload()}};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-render();Sync.init();Ver.check();
+paintTheme();ensureSeed();autoSampleHK1();render();Sync.init();Ver.check();
+</script>
+<script>
+window.HT_CONFIG={header:'header',title:'.ttl h1',selectorIn:'#htHost',storageKey:'st-holiday-theme',mode:'all',cornerSize:120,musicBase:'./music/'};
+</script>
+<script src="holiday-themes.js"></script>
+<script>
+/* Ngày nghỉ lễ chính thức → holiday-themes.js tự bật theme (Tết theo âm lịch) */
+(function(){
+  const TET={2026:'2026-02-17',2027:'2027-02-06',2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-03',2031:'2031-01-23',2032:'2032-02-11',2033:'2033-01-31',2034:'2034-02-19',2035:'2035-02-08'};
+  const f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const years={};
+  Object.keys(TET).forEach(y=>{const h=[],t=new Date(TET[y]+'T00:00:00');
+    for(let i=-1;i<=4;i++){const d=new Date(t);d.setDate(d.getDate()+i);h.push({date:f(d),name:'Tết Nguyên Đán'})}
+    h.push({date:y+'-01-01',name:'Tết Dương lịch'},{date:y+'-04-30',name:'Chiến thắng 30/4'},{date:y+'-05-01',name:'Quốc tế Lao động'},{date:y+'-09-02',name:'Quốc khánh'});
+    years[y]={holidays:h}});
+  if(window.htData)window.htData({years});
+})();
 </script>
 </body>
 </html>

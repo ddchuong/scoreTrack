@@ -25,7 +25,7 @@ $html = [Regex]::Replace($html, "window\.ST_BUILD\s*=\s*'[^']*'", "window.ST_BUI
 Write-Host "[deploy] build v$stamp" -ForegroundColor Green
 
 # 3) Commit + push (chỉ các file của app)
-git add ScoreTrack.html index.html sw.js manifest.json icon-192.png icon-512.png apple-touch-icon.png README.md deploy.ps1 supabase/schema.sql .gitignore
+git add ScoreTrack.html index.html sw.js holiday-themes.js manifest.json icon-192.png icon-512.png apple-touch-icon.png README.md deploy.ps1 supabase/schema.sql .gitignore
 git commit -m "deploy $stamp"
 git push -u origin main
 if($LASTEXITCODE -ne 0){ throw "[deploy] git push FAILED" }
