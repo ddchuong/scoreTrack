@@ -154,7 +154,7 @@ main{position:relative;z-index:2}
 </nav>
 <div class="toast" id="toast"></div>
 <script>
-window.ST_BUILD='v202612310856';
+window.ST_BUILD='v202612310957';
 /* ═══════════════════ Store (localStorage, record-based for LWW sync) ═══════════════════
    Records: {id, kind:'meta'|'year'|'score', data, ts(ms, client), del?:true}
    year.data  = {name, schoolYear, order, cfg:{w:{tx,gk,ck,hk1,hk2}, txCols, round, extra:[{id,name,w}]}, subjects:[{id,name,ov:{tx,gk,ck,txCols}}]}
@@ -476,7 +476,7 @@ const Imp=(function(){
     if(!worker){worker=await Tesseract.createWorker(['vie','eng'],1,{logger:m=>{if(m.progress!=null)onp(m.status,m.progress)}});
       await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'})}
     const{data}=await worker.recognize(canvas);
-    return data.words.map(w=>({t:w.text,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,xc:(w.bbox.x0+w.bbox.x1)/2,yc:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0}))}
+    return data.words.map(w=>({t:w.text,cf:w.confidence,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,xc:(w.bbox.x0+w.bbox.x1)/2,yc:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0}))}
 
   // "9,8" "9-7" "98" "93" "g5" "10" → số 0–10, null nếu không phải điểm
   function num(t){
@@ -509,7 +509,7 @@ const Imp=(function(){
     const tolY=Math.max(pitch*.45,median(labels.map(l=>l.h))*.6);
     // 2) số theo từng môn
     const nums=words.map(w=>({w,v:num(w.t)})).filter(o=>o.v!=null);
-    labels.forEach(l=>{l.nums=nums.filter(o=>Math.abs(o.w.yc-l.yc)<=tolY&&o.w.x0>l.x1-2).map(o=>({x:o.w.xc,v:o.v,h:o.w.h,t:o.w.t}))});
+    labels.forEach(l=>{l.nums=nums.filter(o=>Math.abs(o.w.yc-l.yc)<=tolY&&o.w.x0>l.x1-2).map(o=>({x:o.w.xc,v:o.v,h:o.w.h,t:o.w.t,cf:o.w.cf??100}))});
     // 3) cột = cụm toạ độ x của các con số
     const all=labels.flatMap(l=>l.nums).sort((a,b)=>a.x-b.x);const thr=Math.max(18,median(all.map(n=>n.h))*1.3);const cols=[];
     all.forEach(n=>{const c=cols[cols.length-1];if(c&&n.x-c.x<thr){c.xs.push(n.x);c.x=c.xs.reduce((a,b)=>a+b,0)/c.xs.length}else cols.push({x:n.x,xs:[n.x]})});
@@ -551,19 +551,28 @@ const Imp=(function(){
 
   /* Lượt 2: ô còn trống → đọc lại riêng ô đó, chỉ nhận chữ số (Tesseract hay bỏ sót số 1 chữ như "9", "8") */
   let worker2=null;
+  // cắt 1 ô, phóng to 3x, kéo giãn tương phản cục bộ (giảm nhiễu sọc/moiré khi chụp màn hình bằng điện thoại)
+  function crop(src,xc,yc,w,h){const S=3,left=Math.max(0,Math.round(xc-w/2)),top=Math.max(0,Math.round(yc-h/2));
+    w=Math.min(Math.round(w),src.width-left);h=Math.min(Math.round(h),src.height-top);
+    const c=document.createElement('canvas');c.width=w*S+40;c.height=h*S+40;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    x.imageSmoothingQuality='high';x.drawImage(src,left,top,w,h,20,20,w*S,h*S);
+    const d=x.getImageData(20,20,w*S,h*S),p=d.data;let lo=255,hi=0;for(let i=0;i<p.length;i+=4){const g=p[i];if(g<lo)lo=g;if(g>hi)hi=g}
+    const r=Math.max(1,hi-lo);for(let i=0;i<p.length;i+=4){let g=(p[i]-lo)*255/r;g=g<150?g*0.6:255;p[i]=p[i+1]=p[i+2]=g}
+    x.putImageData(d,20,20);return c}
   async function refine(ctx,canvas,onp){
     const{labels,cols,sp,tolY,hasHead}=ctx;if(!hasHead||!labels.length)return 0;
+    // ô trống + ô đọc được nhưng độ tin cậy thấp
     const todo=[];labels.forEach(l=>cols.forEach(c=>{if(!c.type||c.type==='tb'||!c.hk)return;
-      if(l.nums.some(n=>Math.abs(n.x-c.x)<sp*.5))return;todo.push({l,c})}));
+      const ex=l.nums.find(n=>Math.abs(n.x-c.x)<sp*.5);if(ex&&ex.cf>=88&&/^\d{1,2}([.,]\d)?$/.test(ex.t))return;todo.push({l,c,ex})}));
     if(!todo.length)return 0;
     if(!worker2){worker2=await Tesseract.createWorker('eng',1);
       await worker2.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,'})}
     let got=0;
-    for(let i=0;i<todo.length;i++){const{l,c}=todo[i];onp('Đọc lại ô trống '+(i+1)+'/'+todo.length,i/todo.length);
-      let v=null,t='';for(const hm of[1.7,2.4]){const w=sp*.9,h=tolY*hm,left=Math.max(0,Math.round(c.x-w/2)),top=Math.max(0,Math.round(l.yc-h/2));
-        const{data}=await worker2.recognize(canvas,{rectangle:{left,top,width:Math.min(Math.round(w),canvas.width-left),height:Math.min(Math.round(h),canvas.height-top)}});
+    for(let i=0;i<todo.length;i++){const{l,c,ex}=todo[i];onp('Đọc kỹ lại ô '+(i+1)+'/'+todo.length,i/todo.length);
+      let v=null,t='';for(const hm of[1.7,2.4]){const cell=crop(canvas,c.x,l.yc,sp*.9,tolY*hm);
+        const{data}=await worker2.recognize(cell);
         t=(data.text||'').trim().replace(/\s+/g,'');v=/^(\d{1,2}[.,]\d{1,2}|\d{1,2}\.?)$/.test(t)?num(t):null;if(v!=null)break}
-      if(v!=null){l.nums.push({x:c.x,v,h:l.h,t,second:true});got++}}
+      if(v!=null){if(ex){if(ex.v!==v){ex.v=v;ex.second=true;got++}}else{l.nums.push({x:c.x,v,h:l.h,t,second:true});got++}}}
     return got}
 
   /* ---------- UI ---------- */
